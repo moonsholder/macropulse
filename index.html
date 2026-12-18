@@ -3,2039 +3,1088 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#05070d" />
   <title>MacroPulse</title>
   <style>
     :root {
-      --bg-canvas: #05070d;
-      --bg-surface: #0d1220;
-      --bg-elevated: #131b2e;
-      --border-subtle: #1e293b;
-      --text-primary: #f1f5f9;
-      --text-muted: #94a3b8;
+      --bg: #05070d;
+      --surface: #0d1220;
+      --surface-2: #131a2e;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --accent: #6366f1;
-      --accent-hover: #4f46e5;
       --accent-soft: rgba(99, 102, 241, 0.16);
-      --accent-border: rgba(99, 102, 241, 0.36);
-      --emerald: #10b981;
-      --blue: #3b82f6;
-      --amber: #f59e0b;
-      --sky: #0ea5e9;
-      --rose: #f43f5e;
-      --violet: #8b5cf6;
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 9px;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
     }
 
     *, *::before, *::after {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      max-width: 100vw;
       min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: clamp(14px, 1vw + 10px, 16px);
+      line-height: 1.45;
       overflow-x: clip;
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      color-scheme: dark;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-variant-numeric: tabular-nums;
-      -webkit-tap-highlight-color: transparent;
-      scrollbar-color: var(--border-subtle) var(--bg-canvas);
     }
 
-    button, input, select, textarea, label {
+    button, input, select, textarea {
       font: inherit;
       color: inherit;
-      touch-action: manipulation;
     }
 
-    button, [role="button"], [data-action], [data-tab], [data-modal], label.clickable {
+    button {
       cursor: pointer;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] {
-      -moz-appearance: textfield;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
-
-    /* Error Banner */
-    #error-banner {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 120;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      background: #9f1239;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    /* Top Header */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(5, 7, 13, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-subtle);
-      padding-top: env(safe-area-inset-top, 0px);
-    }
-
-    .header-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: clamp(10px, 1.8vw, 14px) clamp(12px, 2.4vw, 20px);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .brand-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #6366f1, #7c3aed);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Buttons & Controls */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      touch-action: manipulation;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
       padding: 9px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      font-size: 13px;
       font-weight: 600;
-      line-height: 1.1;
+      font-size: clamp(12.5px, 0.85vw + 9px, 14px);
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
     }
-    .btn:hover {
-      background: #1c2740;
-      border-color: #334155;
-    }
-    .btn:active {
+
+    button:active {
       transform: scale(0.98);
     }
-    .btn-sm {
-      padding: 7px 11px;
-      font-size: 12px;
-    }
-    .btn-primary {
+
+    button.primary {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
     }
-    .btn-primary:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+
+    button.ghost {
+      background: transparent;
     }
-    .btn-emerald {
-      background: #059669;
-      border-color: #10b981;
-      color: #fff;
-    }
-    .btn-emerald:hover {
-      background: #047857;
-    }
-    .btn-sky {
-      background: #0284c7;
-      border-color: #0ea5e9;
-      color: #fff;
-    }
-    .btn-danger {
-      background: rgba(244, 63, 94, 0.16);
-      border-color: rgba(244, 63, 94, 0.35);
-      color: #fda4af;
-    }
-    .btn-pill {
+
+    button.active, [aria-selected="true"] {
       background: var(--accent-soft);
-      border-color: var(--accent-border);
+      border-color: var(--accent);
       color: #c7d2fe;
     }
 
-    .seg-group {
-      display: inline-flex;
-      padding: 3px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-    }
-    .seg-btn {
-      padding: 6px 11px;
-      border: 0;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .seg-btn.is-active {
-      background: var(--accent);
-      color: #fff;
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      min-width: 0;
     }
 
-    /* Main Shell */
-    .app-main {
-      max-width: 1180px;
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .app {
+      max-width: 1220px;
       margin: 0 auto;
-      padding: clamp(12px, 2vw, 20px);
-      padding-left: calc(clamp(12px, 2vw, 20px) + env(safe-area-inset-left, 0px));
-      padding-right: calc(clamp(12px, 2vw, 20px) + env(safe-area-inset-right, 0px));
-      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
-      min-width: 0;
-      overflow-x: clip;
-    }
-
-    /* Tab Bar */
-    .tab-nav {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 6px;
-      padding: 6px;
-      border-radius: var(--radius-lg);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 18px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      scroll-snap-type: x proximity;
-    }
-
-    /* Tab Bar */
-    .tab-nav {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 6px;
-      padding: 6px;
-      border-radius: var(--radius-lg);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 18px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tab-nav::-webkit-scrollbar {
-      display: none;
-    }
-    .tab-btn {
-      flex: 1 0 auto;
-      flex-shrink: 0;
-      min-width: max-content;
-      max-width: none;
-      padding: clamp(9px, 1.4vw, 11px) clamp(12px, 2vw, 18px);
-      border: 0;
-      border-radius: var(--radius-md);
-      background: transparent;
-      color: var(--text-muted);
-      font-size: clamp(12px, 1.5vw, 13.5px);
-      font-weight: 700;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: visible;
-      text-overflow: clip;
-      scroll-snap-align: start;
-    }
-    .tab-btn:hover {
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-    }
-    .tab-btn.is-active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    /* Cards & Grids */
-    .card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      min-width: 0;
-    }
-    .card-stack {
+      padding: calc(14px + env(safe-area-inset-top)) clamp(12px, 3vw, 24px) calc(28px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 16px;
-      min-width: 0;
     }
-    .card-head {
+
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .card-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 800;
-      padding-left: 10px;
-      border-left: 3px solid var(--accent);
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
     }
 
-    .grid-overview {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
-    @media (min-width: 900px) {
-      .grid-overview {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(18px, 1.5vw + 12px, 23px);
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-nav {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      min-width: max-content;
+      white-space: nowrap;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--surface);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
     }
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+      gap: 14px;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(1, minmax(0, 1fr));
-      gap: 12px;
-    }
-    @media (min-width: 640px) {
-      .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
+
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(1, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
       gap: 12px;
     }
-    @media (min-width: 640px) {
-      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 1024px) {
-      .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    .grid-5 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (min-width: 640px) {
-      .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    .grid-macros {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
-    @media (min-width: 900px) {
-      .grid-macros {
-        grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-      }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    /* Form Fields */
-    .field-label {
-      display: block;
-      font-size: 11px;
+    .card-title {
+      margin: 0;
+      font-size: 15px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-    .field-input, .field-select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .field-input:focus, .field-select:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: -1px;
-    }
-    .field-sm {
-      padding: 8px 10px;
-      font-size: 13px;
     }
 
-    /* KPIs & Pills */
-    .kpi-num {
-      font-size: clamp(28px, 4vw, 38px);
-      font-weight: 900;
-      line-height: 1.05;
+    .kpi-val {
+      font-size: clamp(22px, 2.2vw + 12px, 30px);
+      font-weight: 800;
       letter-spacing: -0.02em;
     }
+
     .muted {
-      color: var(--text-muted);
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: #c7d2fe;
-    }
-    .subtle-box {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 12px;
-      min-width: 0;
-    }
-    .divider {
-      border-top: 1px solid var(--border-subtle);
-      margin-top: 12px;
-      padding-top: 10px;
-    }
-
-    /* Bars & Sliders */
-    .bar-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--bg-canvas);
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-    .slider {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      accent-color: var(--accent);
-      touch-action: pan-y;
-    }
-
-    /* Scroll Strips */
-    .strip {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      scrollbar-width: none;
-    }
-    .strip::-webkit-scrollbar {
-      display: none;
-    }
-
-    /* Tables */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
+      color: var(--muted);
       font-size: 13px;
     }
-    th, td {
-      padding: 9px 8px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
-      text-align: left;
-    }
-    th {
-      font-size: 11px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-    .num-right {
-      text-align: right;
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    /* Modals */
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: var(--surface-2);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .exercise-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .exercise-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 90;
-      display: flex;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
       align-items: center;
       justify-content: center;
-      padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
-      background: rgba(2, 6, 15, 0.78);
-      backdrop-filter: blur(6px);
-      visibility: visible;
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .modal-backdrop.hidden {
-      display: none !important;
-      visibility: hidden !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-    }
-    .modal-panel {
-      width: 100%;
-      max-width: min(680px, calc(100vw - 24px));
-      max-height: 88dvh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: clamp(14px, 2.4vw, 22px);
-      min-width: 0;
-    }
-    .modal-backdrop.hidden {
-      display: none !important;
-      pointer-events: none !important;
-    }
-    .modal-panel {
-      width: 100%;
-      max-width: 680px;
-      max-height: 88dvh;
-      overflow-y: auto;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 18px;
+      padding: 16px;
+      z-index: 999;
+      visibility: hidden;
+      pointer-events: none;
     }
 
-    /* Transient Toast */
-    #toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%);
-      z-index: 110;
-      padding: 9px 16px;
-      border-radius: 12px;
-      background: #111827;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease;
+    .modal-backdrop.open {
+      display: flex;
+      visibility: visible;
+      pointer-events: auto;
     }
-    #toast.is-visible {
-      opacity: 1;
+
+    .modal-card {
+      width: min(100%, 560px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--danger);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+      font-size: 13px;
+    }
+
+    .status-banner.show {
+      display: block;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
     }
   </style>
 </head>
 <body>
-  <div id="error-banner" class="hidden">
-    <span id="error-banner-text">Runtime error</span>
-    <button type="button" class="btn btn-sm" data-action="hide-error">Dismiss</button>
-  </div>
+  <div class="app">
+    <div id="errorBanner" class="status-banner" role="alert"></div>
 
-  <header class="app-header">
-    <div class="header-inner">
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-        </div>
-        <span class="brand-title">MacroPulse</span>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>MacroPulse</h1>
       </div>
-
-      <div class="header-actions">
-        <button type="button" class="btn btn-sm btn-emerald" data-action="open-modal" data-modal="modal-scanner">Scan</button>
-        <button type="button" class="btn btn-sm" data-action="open-modal" data-modal="modal-history">History</button>
-        <button type="button" class="btn btn-sm" data-action="open-modal" data-modal="modal-formulas">Formulas</button>
-        <button type="button" class="btn btn-sm btn-pill" data-action="copy-summary">Copy</button>
-        <button type="button" class="btn btn-sm btn-danger" data-action="reset-defaults">Reset</button>
-        <div class="seg-group" role="group" aria-label="Units">
-          <button type="button" class="seg-btn unit-btn is-active" data-action="set-unit" data-unit="metric">Metric</button>
-          <button type="button" class="seg-btn unit-btn" data-action="set-unit" data-unit="imperial">Imperial</button>
-        </div>
+      <div class="topbar-actions">
+        <button type="button" data-modal="scannerModal">Scanner</button>
+        <button type="button" data-modal="backupModal">History &amp; Backup</button>
+        <button type="button" data-action="resetDay">Reset Day</button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="app-main">
-    <nav class="tab-nav" aria-label="Primary Tabs">
-      <button type="button" class="tab-btn is-active" data-tab="overview">Overview</button>
-      <button type="button" class="tab-btn" data-tab="macros">Macros</button>
-      <button type="button" class="tab-btn" data-tab="timeline">Timeline</button>
-      <button type="button" class="tab-btn" data-tab="meals">Meal Split</button>
-      <button type="button" class="tab-btn" data-tab="workouts">Workouts</button>
+    <nav class="tab-nav" role="tablist" aria-label="Sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="macros">Macros</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="timeline">Timeline</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="meals">Meal Split</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="workouts">Workouts</button>
     </nav>
 
-    <!-- OVERVIEW TAB -->
-    <section id="tab-overview" class="tab-panel grid-overview">
-      <div class="card-stack">
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="grid-4">
         <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Profile</h2>
-            <span id="unit-badge" class="pill">cm / kg</span>
-          </div>
+          <span class="muted">Calories</span>
+          <div class="kpi-val" id="kpiCalories">0</div>
+          <div class="bar-track"><div class="bar-fill" id="barCalories" style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <span class="muted">Protein</span>
+          <div class="kpi-val" id="kpiProtein">0g</div>
+          <div class="bar-track"><div class="bar-fill" id="barProtein" style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <span class="muted">Hydration</span>
+          <div class="kpi-val" id="kpiWater">0 ml</div>
+          <div class="bar-track"><div class="bar-fill" id="barWater" style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <span class="muted">Session Volume</span>
+          <div class="kpi-val" id="kpiVolume">0</div>
+          <span class="muted" id="kpiSplitLabel">Push</span>
+        </div>
+      </div>
 
-          <div class="grid-2" style="margin-bottom:12px;">
-            <button type="button" class="btn sex-btn btn-pill" data-action="set-sex" data-sex="male">Male</button>
-            <button type="button" class="btn sex-btn" data-action="set-sex" data-sex="female">Female</button>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Macro Balance</h2>
+            <span class="muted" id="macroRatioLabel">0 / 0 / 0</span>
           </div>
+          <svg id="macroChart" viewBox="0 0 420 120" aria-label="Macro balance chart"></svg>
+        </div>
 
-          <div class="grid-2" style="margin-bottom:12px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">7-Day Trend</h2>
+            <span class="muted">Calories</span>
+          </div>
+          <svg id="trendChart" viewBox="0 0 420 120" aria-label="7-day calorie trend"></svg>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Hydration &amp; Electrolytes</h2>
+          </div>
+          <div class="grid-2">
             <div>
-              <label for="input-age" class="field-label">Age</label>
-              <input id="input-age" type="number" min="15" max="100" value="28" class="field-input calc-input" />
+              <label class="muted" for="waterInput">Water (ml)</label>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <input id="waterInput" type="number" min="0" step="50" value="500" />
+                <button type="button" class="primary" data-action="addWater">Add</button>
+              </div>
             </div>
             <div>
-              <label for="input-weight" class="field-label">Weight <span class="weight-unit">kg</span></label>
-              <input id="input-weight" type="number" min="20" max="500" step="0.1" value="78" class="field-input calc-input" />
-            </div>
-          </div>
-
-          <div id="height-metric-group" style="margin-bottom:12px;">
-            <label for="input-height-cm" class="field-label">Height cm</label>
-            <input id="input-height-cm" type="number" min="100" max="250" step="0.5" value="178" class="field-input calc-input" />
-          </div>
-
-          <div id="height-imperial-group" class="grid-2 hidden" style="margin-bottom:12px;">
-            <div>
-              <label for="input-height-ft" class="field-label">Height ft</label>
-              <input id="input-height-ft" type="number" min="3" max="8" value="5" class="field-input calc-input" />
+              <label class="muted" for="sodiumInput">Sodium (mg)</label>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <input id="sodiumInput" type="number" min="0" step="50" value="500" />
+                <button type="button" data-action="addSodium">Add</button>
+              </div>
             </div>
             <div>
-              <label for="input-height-in" class="field-label">Height in</label>
-              <input id="input-height-in" type="number" min="0" max="11.9" step="0.5" value="10" class="field-input calc-input" />
+              <label class="muted" for="potassiumInput">Potassium (mg)</label>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <input id="potassiumInput" type="number" min="0" step="50" value="300" />
+                <button type="button" data-action="addPotassium">Add</button>
+              </div>
+            </div>
+            <div>
+              <label class="muted" for="magnesiumInput">Magnesium (mg)</label>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <input id="magnesiumInput" type="number" min="0" step="25" value="200" />
+                <button type="button" data-action="addMagnesium">Add</button>
+              </div>
             </div>
           </div>
+          <div class="pill-row" id="electrolyteSummary"></div>
+        </div>
 
-          <div style="margin-bottom:12px;">
-            <label for="input-activity" class="field-label">Activity</label>
-            <select id="input-activity" class="field-select">
-              <option value="1.2">Sedentary</option>
-              <option value="1.375">Lightly Active</option>
-              <option value="1.55" selected>Moderately Active</option>
-              <option value="1.725">Very Active</option>
-              <option value="1.9">Extra Active</option>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Scratchpad</h2>
+            <button type="button" class="ghost" data-action="clearScratchpad">Clear</button>
+          </div>
+          <textarea id="scratchpadInput" rows="5" placeholder="Notes, shake mixes, check-ins..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-macros" class="tab-panel" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Log Food</h2>
+          <div class="grid-2">
+            <input id="foodNameInput" type="text" placeholder="Food name" />
+            <input id="foodCalInput" type="number" min="0" placeholder="Calories" />
+            <input id="foodProInput" type="number" min="0" placeholder="Protein (g)" />
+            <input id="foodCarbInput" type="number" min="0" placeholder="Carbs (g)" />
+            <input id="foodFatInput" type="number" min="0" placeholder="Fat (g)" />
+            <select id="foodMealSelect">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Snack">Snack</option>
             </select>
           </div>
-
-          <div class="grid-3" style="margin-bottom:10px;">
-            <button type="button" class="btn goal-btn" data-action="set-goal" data-goal="cut">Cut -500</button>
-            <button type="button" class="btn goal-btn btn-pill" data-action="set-goal" data-goal="maintain">Maintain</button>
-            <button type="button" class="btn goal-btn" data-action="set-goal" data-goal="bulk">Bulk +300</button>
-          </div>
-
-          <div class="grid-2">
-            <button type="button" class="btn day-btn btn-pill" data-action="set-day" data-day="training">Training +150</button>
-            <button type="button" class="btn day-btn" data-action="set-day" data-day="rest">Rest -150</button>
-          </div>
+          <button type="button" class="primary" data-action="addFood">Log Entry</button>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Body Fat</h2>
-            <span id="out-lean-mass" class="muted" style="font-size:12px;font-weight:700;">—</span>
-          </div>
+          <h2 class="card-title">Daily Targets</h2>
           <div class="grid-2">
             <div>
-              <label for="input-neck" class="field-label">Neck <span class="length-unit">cm</span></label>
-              <input id="input-neck" type="number" min="15" max="80" step="0.5" value="38" class="field-input calc-input" />
+              <label class="muted" for="targetCalInput">Calories</label>
+              <input id="targetCalInput" type="number" min="500" step="50" />
             </div>
             <div>
-              <label for="input-waist" class="field-label">Waist <span class="length-unit">cm</span></label>
-              <input id="input-waist" type="number" min="40" max="200" step="0.5" value="84" class="field-input calc-input" />
-            </div>
-            <div id="hip-group" class="hidden" style="grid-column:1/-1;">
-              <label for="input-hip" class="field-label">Hip <span class="length-unit">cm</span></label>
-              <input id="input-hip" type="number" min="50" max="200" step="0.5" value="96" class="field-input calc-input" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-stack">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <span class="field-label" style="margin:0;">Daily Target</span>
-              <span id="badge-goal" class="pill">Maintain</span>
-            </div>
-            <div style="display:flex;align-items:baseline;gap:6px;">
-              <span id="out-target-cal" class="kpi-num">—</span>
-              <span class="muted" style="font-size:13px;">kcal</span>
-            </div>
-            <div class="divider" style="display:flex;justify-content:space-between;font-size:12px;">
-              <span class="muted">BMR <strong id="out-bmr">—</strong></span>
-              <span class="muted">TDEE <strong id="out-tdee">—</strong></span>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <span class="field-label" style="margin:0;">Composition</span>
-              <span id="out-bmi-badge" class="pill">—</span>
-            </div>
-            <div style="display:flex;align-items:baseline;gap:14px;">
-              <div><span id="out-bmi" class="kpi-num">—</span> <span class="muted" style="font-size:12px;">BMI</span></div>
-              <div><span id="out-bf" style="font-size:22px;font-weight:800;">—</span> <span class="muted" style="font-size:12px;">%</span></div>
-            </div>
-            <div class="divider" style="display:flex;justify-content:space-between;font-size:12px;">
-              <span class="muted">Healthy</span>
-              <strong id="out-ideal-weight">—</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Scratchpad</h2>
-            <div style="display:flex;gap:8px;">
-              <button type="button" class="btn btn-sm btn-emerald" data-action="open-modal" data-modal="modal-scanner">+ Scan</button>
-              <button type="button" class="btn btn-sm" data-action="clear-scratch">Clear</button>
-            </div>
-          </div>
-
-          <div class="grid-5" style="margin-bottom:10px;">
-            <div>
-              <label for="scratch-cal" class="field-label">Kcal</label>
-              <input id="scratch-cal" type="number" min="0" value="0" class="field-input field-sm scratch-input" />
+              <label class="muted" for="targetProInput">Protein (g)</label>
+              <input id="targetProInput" type="number" min="20" step="5" />
             </div>
             <div>
-              <label for="scratch-p" class="field-label" style="color:var(--blue);">Protein</label>
-              <input id="scratch-p" type="number" min="0" value="0" class="field-input field-sm scratch-input" />
+              <label class="muted" for="targetWaterInput">Water (ml)</label>
+              <input id="targetWaterInput" type="number" min="500" step="250" />
             </div>
-            <div>
-              <label for="scratch-c" class="field-label" style="color:var(--emerald);">Carbs</label>
-              <input id="scratch-c" type="number" min="0" value="0" class="field-input field-sm scratch-input" />
-            </div>
-            <div>
-              <label for="scratch-f" class="field-label" style="color:var(--amber);">Fat</label>
-              <input id="scratch-f" type="number" min="0" value="0" class="field-input field-sm scratch-input" />
-            </div>
-            <div>
-              <label for="scratch-fib" class="field-label" style="color:var(--violet);">Fiber</label>
-              <input id="scratch-fib" type="number" min="0" value="0" class="field-input field-sm scratch-input" />
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="primary" data-action="saveTargets">Update Targets</button>
             </div>
           </div>
-
-          <div class="grid-5" style="margin-bottom:14px;">
-            <input id="qadd-cal" type="number" min="0" placeholder="Add kcal" class="field-input field-sm" />
-            <input id="qadd-p" type="number" min="0" placeholder="Add P" class="field-input field-sm" />
-            <input id="qadd-c" type="number" min="0" placeholder="Add C" class="field-input field-sm" />
-            <input id="qadd-f" type="number" min="0" placeholder="Add F" class="field-input field-sm" />
-            <button type="button" class="btn btn-sm btn-primary" data-action="scratch-quick-add">+ Add</button>
-          </div>
-
-          <div id="scratch-bars" class="card-stack" style="gap:10px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Pantry</h2>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-sm btn-pill" data-action="quick-preset" data-preset="shake">+ Shake</button>
-              <button type="button" class="btn btn-sm btn-pill" data-action="quick-preset" data-preset="steak">+ Steak</button>
-              <button type="button" class="btn btn-sm btn-pill" data-action="quick-preset" data-preset="meatballs">+ Meatballs</button>
-              <input id="pantry-search" type="text" placeholder="Search" class="field-input field-sm" style="width:140px;" />
-            </div>
-          </div>
-
-          <div class="subtle-box grid-5" style="margin-bottom:12px;">
-            <input id="pantry-new-name" type="text" placeholder="Food name" class="field-input field-sm" />
-            <input id="pantry-new-cal" type="number" min="0" placeholder="Kcal" class="field-input field-sm" />
-            <input id="pantry-new-p" type="number" min="0" placeholder="Protein" class="field-input field-sm" />
-            <input id="pantry-new-c" type="number" min="0" placeholder="Carbs" class="field-input field-sm" />
-            <div style="display:flex;gap:6px;">
-              <input id="pantry-new-f" type="number" min="0" placeholder="Fat" class="field-input field-sm" />
-              <button type="button" class="btn btn-sm btn-primary" data-action="pantry-create">Save</button>
-            </div>
-          </div>
-
-          <div id="pantry-list" class="grid-2"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Hydration &amp; Electrolytes</h2>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-sm btn-sky" data-action="add-water" data-oz="8">+8 oz</button>
-              <button type="button" class="btn btn-sm btn-sky" data-action="add-water" data-oz="16">+16 oz</button>
-              <button type="button" class="btn btn-sm btn-sky" data-action="add-water" data-oz="32">+32 oz</button>
-              <input id="custom-water-oz" type="number" min="0" step="1" placeholder="Custom oz" class="field-input field-sm" style="width:104px;" />
-              <button type="button" class="btn btn-sm btn-primary" data-action="add-custom-water">+ Add</button>
-              <button type="button" class="btn btn-sm" data-action="reset-hydration">Reset</button>
-            </div>
-          </div>
-
-          <div class="grid-overview" style="align-items:center;">
-            <div style="display:flex;align-items:center;gap:14px;">
-              <div style="position:relative;width:76px;height:76px;flex-shrink:0;">
-                <svg viewBox="0 0 80 80" width="76" height="76" style="transform:rotate(-90deg);">
-                  <circle cx="40" cy="40" r="32" fill="none" stroke="#1e293b" stroke-width="8"></circle>
-                  <circle id="hydration-ring" cx="40" cy="40" r="32" fill="none" stroke="#0ea5e9" stroke-width="8" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201"></circle>
-                </svg>
-                <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:800;" id="hydration-pct">0%</div>
-              </div>
-              <div>
-                <div style="font-size:15px;font-weight:800;"><span id="hydration-current">0</span> / <span id="hydration-goal">100</span> oz</div>
-                <div id="hydration-metric-sub" class="muted" style="font-size:12px;">0.00 L</div>
-              </div>
-            </div>
-
-            <div class="grid-3">
-              <div class="subtle-box">
-                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
-                  <span class="muted" style="font-weight:700;">Sodium</span>
-                  <strong id="elec-na">0</strong>
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="btn btn-sm" data-action="add-elec" data-key="na" data-val="500">+500</button>
-                  <input id="custom-elec-na" type="number" min="0" placeholder="mg" class="field-input field-sm" />
-                  <button type="button" class="btn btn-sm btn-primary" data-action="add-custom-elec" data-key="na" data-input="custom-elec-na">+</button>
-                </div>
-              </div>
-
-              <div class="subtle-box">
-                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
-                  <span class="muted" style="font-weight:700;">Potassium</span>
-                  <strong id="elec-k">0</strong>
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="btn btn-sm" data-action="add-elec" data-key="k" data-val="250">+250</button>
-                  <input id="custom-elec-k" type="number" min="0" placeholder="mg" class="field-input field-sm" />
-                  <button type="button" class="btn btn-sm btn-primary" data-action="add-custom-elec" data-key="k" data-input="custom-elec-k">+</button>
-                </div>
-              </div>
-
-              <div class="subtle-box">
-                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
-                  <span class="muted" style="font-weight:700;">Magnesium</span>
-                  <strong id="elec-mg">0</strong>
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="btn btn-sm" data-action="add-elec" data-key="mg" data-val="100">+100</button>
-                  <input id="custom-elec-mg" type="number" min="0" placeholder="mg" class="field-input field-sm" />
-                  <button type="button" class="btn btn-sm btn-primary" data-action="add-custom-elec" data-key="mg" data-input="custom-elec-mg">+</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title"><span id="table-goal-label">Maintain</span> Matrix</h2>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Level</th>
-                  <th class="num-right">TDEE</th>
-                  <th class="num-right">Target</th>
-                  <th class="num-right" style="color:var(--blue);">P</th>
-                  <th class="num-right" style="color:var(--emerald);">C</th>
-                  <th class="num-right" style="color:var(--amber);">F</th>
-                </tr>
-              </thead>
-              <tbody id="comparison-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MACROS TAB -->
-    <section id="tab-macros" class="tab-panel hidden grid-macros">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Macro Split</h2>
-          <div class="strip">
-            <button type="button" class="btn btn-sm preset-btn btn-primary" data-action="set-preset" data-preset="balanced">Balanced</button>
-            <button type="button" class="btn btn-sm preset-btn" data-action="set-preset" data-preset="high-protein">High Protein</button>
-            <button type="button" class="btn btn-sm preset-btn" data-action="set-preset" data-preset="athletic">Athletic</button>
-            <button type="button" class="btn btn-sm preset-btn" data-action="set-preset" data-preset="low-carb">Low Carb</button>
-            <button type="button" class="btn btn-sm preset-btn" data-action="set-preset" data-preset="keto">Keto</button>
-          </div>
-        </div>
-
-        <div class="grid-overview" style="align-items:center;">
-          <div style="display:flex;justify-content:center;">
-            <div style="position:relative;width:176px;height:176px;">
-              <svg viewBox="0 0 100 100" width="176" height="176" style="transform:rotate(-90deg);">
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#1e293b" stroke-width="14"></circle>
-                <circle id="donut-protein" cx="50" cy="50" r="38" fill="none" stroke="#3b82f6" stroke-width="14"></circle>
-                <circle id="donut-carbs" cx="50" cy="50" r="38" fill="none" stroke="#10b981" stroke-width="14"></circle>
-                <circle id="donut-fats" cx="50" cy="50" r="38" fill="none" stroke="#f59e0b" stroke-width="14"></circle>
-              </svg>
-              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-                <span id="donut-cal-total" style="font-size:24px;font-weight:900;">—</span>
-                <span class="muted" style="font-size:11px;text-transform:uppercase;">kcal</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="card-stack" style="gap:12px;">
-            <div class="subtle-box">
-              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-                <strong style="color:var(--blue);">Protein</strong>
-                <span><strong id="out-protein-g">—</strong> <span id="out-protein-meta" class="muted"></span></span>
-              </div>
-              <input id="slider-protein" type="range" min="10" max="60" value="30" class="slider macro-slider" data-macro="protein" />
-            </div>
-
-            <div class="subtle-box">
-              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-                <strong style="color:var(--emerald);">Carbs</strong>
-                <span><strong id="out-carbs-g">—</strong> <span id="out-carbs-meta" class="muted"></span></span>
-              </div>
-              <input id="slider-carbs" type="range" min="5" max="70" value="40" class="slider macro-slider" data-macro="carbs" />
-            </div>
-
-            <div class="subtle-box">
-              <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-                <strong style="color:var(--amber);">Fats</strong>
-                <span><strong id="out-fats-g">—</strong> <span id="out-fats-meta" class="muted"></span></span>
-              </div>
-              <input id="slider-fats" type="range" min="15" max="80" value="30" class="slider macro-slider" data-macro="fats" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-stack">
-        <div class="card">
-          <h3 class="card-title" style="margin-bottom:12px;">Ratios</h3>
-          <div class="card-stack" style="gap:10px;">
-            <div class="subtle-box" style="display:flex;justify-content:space-between;">
-              <span class="muted">Protein</span>
-              <strong id="out-protein-ratio" style="color:var(--blue);">—</strong>
-            </div>
-            <div class="subtle-box" style="display:flex;justify-content:space-between;">
-              <span class="muted">Fiber</span>
-              <strong id="out-fiber" style="color:var(--emerald);">—</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <span class="field-label">Water Goal</span>
-          <div style="display:flex;align-items:baseline;gap:8px;">
-            <span id="out-water-main" class="kpi-num" style="color:var(--sky);">—</span>
-            <span id="out-water-unit" class="muted">L</span>
-          </div>
-          <div class="divider" style="display:flex;justify-content:space-between;font-size:12px;">
-            <span class="muted"><strong id="out-water-cups">—</strong> cups</span>
-            <span id="out-water-alt" class="muted">—</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TIMELINE TAB -->
-    <section id="tab-timeline" class="tab-panel hidden">
-      <div class="card" style="max-width:760px;margin:0 auto;">
-        <div class="card-head">
-          <h2 class="card-title">Goal Timeline</h2>
-          <span id="timeline-direction-badge" class="pill">—</span>
-        </div>
-        <div class="grid-2" style="margin-bottom:16px;">
-          <div>
-            <label for="input-target-weight" class="field-label">Target <span class="weight-unit">kg</span></label>
-            <input id="input-target-weight" type="number" min="20" max="500" step="0.5" value="72" class="field-input calc-input" />
-          </div>
-          <div>
-            <label for="input-pace" class="field-label">Pace</label>
-            <select id="input-pace" class="field-select"></select>
-          </div>
-        </div>
-        <div class="grid-3">
-          <div class="subtle-box">
-            <span class="field-label">Projected Date</span>
-            <strong id="out-goal-date" style="font-size:20px;">—</strong>
-          </div>
-          <div class="subtle-box">
-            <span class="field-label">Duration</span>
-            <strong id="out-goal-weeks" style="font-size:20px;">—</strong>
-          </div>
-          <div class="pill" style="border-radius:var(--radius-md);padding:12px;display:block;">
-            <span class="field-label" style="color:#c7d2fe;">Daily Intake</span>
-            <strong id="out-goal-cal" style="font-size:20px;">—</strong>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MEAL SPLIT TAB -->
-    <section id="tab-meals" class="tab-panel hidden">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Meal Distribution</h2>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-            <div class="seg-group">
-              <button type="button" class="seg-btn meal-count-btn" data-action="set-meals" data-meals="3">3 Meals</button>
-              <button type="button" class="seg-btn meal-count-btn is-active" data-action="set-meals" data-meals="4">4 Meals</button>
-              <button type="button" class="seg-btn meal-count-btn" data-action="set-meals" data-meals="5">5 Meals</button>
-            </div>
-            <label class="btn btn-sm clickable">
-              <input id="toggle-workout-carbs" type="checkbox" />
-              <span>Carb Focus</span>
-            </label>
-          </div>
-        </div>
-        <div id="meal-split-grid" class="grid-4"></div>
-      </div>
-    </section>
-
-    <!-- WORKOUTS TAB -->
-    <section id="tab-workouts" class="tab-panel hidden card-stack">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Active Session</h2>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <div class="pill" style="border-radius:var(--radius-sm);padding:6px 10px;gap:8px;">
-              <span id="timer-display">01:30</span>
-              <button type="button" class="btn btn-sm btn-primary" data-action="timer-toggle" id="btn-timer-toggle">Start</button>
-              <button type="button" class="btn btn-sm" data-action="timer-reset">Reset</button>
-            </div>
-            <button type="button" class="btn btn-sm btn-emerald" data-action="save-pr">Save PR</button>
-            <button type="button" class="btn btn-sm" data-action="clear-session">Clear</button>
-          </div>
-        </div>
-
-        <div class="strip" style="margin-bottom:14px;">
-          <button type="button" class="btn btn-sm btn-pill split-preset-btn" data-action="load-split" data-split="push">Push</button>
-          <button type="button" class="btn btn-sm btn-pill split-preset-btn" data-action="load-split" data-split="pull">Pull</button>
-          <button type="button" class="btn btn-sm btn-pill split-preset-btn" data-action="load-split" data-split="legs">Legs</button>
-          <button type="button" class="btn btn-sm btn-pill split-preset-btn" data-action="load-split" data-split="upper">Upper</button>
-          <button type="button" class="btn btn-sm btn-pill split-preset-btn" data-action="load-split" data-split="lower">Lower</button>
-        </div>
-
-        <div id="session-list" class="card-stack" style="gap:10px;margin-bottom:14px;"></div>
-
-        <div class="subtle-box" style="display:flex;justify-content:space-between;font-size:13px;">
-          <strong>Session Volume</strong>
-          <strong id="session-total-vol" style="color:#a5b4fc;">0</strong>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Exercise Catalog</h2>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <span id="catalog-count" class="pill">0</span>
-            <label class="btn btn-sm clickable">
-              <input id="toggle-pf-friendly" type="checkbox" />
-              <span>PF Friendly</span>
-            </label>
-          </div>
+        <div class="card-header">
+          <h2 class="card-title">Logged Foods</h2>
+          <span class="muted" id="foodCountLabel">0 items</span>
         </div>
-
-        <div class="strip" style="margin-bottom:12px;">
-          <button type="button" class="btn btn-sm btn-primary split-filter-btn" data-action="filter-split" data-split-filter="all">All</button>
-          <button type="button" class="btn btn-sm split-filter-btn" data-action="filter-split" data-split-filter="push">Push</button>
-          <button type="button" class="btn btn-sm split-filter-btn" data-action="filter-split" data-split-filter="pull">Pull</button>
-          <button type="button" class="btn btn-sm split-filter-btn" data-action="filter-split" data-split-filter="legs">Legs</button>
-          <button type="button" class="btn btn-sm split-filter-btn" data-action="filter-split" data-split-filter="upper">Upper</button>
-          <button type="button" class="btn btn-sm split-filter-btn" data-action="filter-split" data-split-filter="lower">Lower</button>
-          <button type="button" class="btn btn-sm split-filter-btn" data-action="filter-split" data-split-filter="core">Core</button>
-        </div>
-
-        <div class="grid-3" style="margin-bottom:14px;">
-          <select id="filter-muscle" class="field-select field-sm">
-            <option value="All">All Muscles</option>
-            <option value="Upper Chest">Upper Chest</option>
-            <option value="Chest">Chest</option>
-            <option value="Lats">Lats</option>
-            <option value="Back">Back</option>
-            <option value="Shoulders">Shoulders</option>
-            <option value="Side/Rear Delts">Side/Rear Delts</option>
-            <option value="Quads">Quads</option>
-            <option value="Hamstrings">Hamstrings</option>
-            <option value="Glutes">Glutes</option>
-            <option value="Biceps">Biceps</option>
-            <option value="Triceps">Triceps</option>
-            <option value="Forearms">Forearms</option>
-            <option value="Calves">Calves</option>
-            <option value="Abs">Abs</option>
-          </select>
-          <select id="filter-equip" class="field-select field-sm">
-            <option value="All">All Equipment</option>
-            <option value="Barbell">Barbell</option>
-            <option value="Dumbbell">Dumbbell</option>
-            <option value="Cable">Cable</option>
-            <option value="Machine">Machine</option>
-            <option value="Bodyweight">Bodyweight</option>
-          </select>
-          <input id="filter-search" type="text" placeholder="Search exercise" class="field-input field-sm" />
-        </div>
-
-        <div id="exercise-catalog" class="grid-3"></div>
+        <div id="foodList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </section>
-  </main>
 
-  <!-- SCANNER MODAL -->
-  <div id="modal-scanner" class="modal-backdrop hidden" data-action="backdrop-close" data-modal="modal-scanner">
-    <div class="modal-panel card-stack" style="gap:12px;">
-      <div class="card-head" style="margin:0;">
-        <h3 class="card-title">Barcode &amp; Food Lookup</h3>
-        <button type="button" class="btn btn-sm" data-action="close-modal" data-modal="modal-scanner">Close</button>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button type="button" class="btn btn-sm btn-primary" data-action="cam-start">Camera</button>
-        <button type="button" class="btn btn-sm" data-action="cam-pause">Pause</button>
-        <button type="button" class="btn btn-sm" data-action="cam-stop">Stop</button>
-        <button type="button" class="btn btn-sm" data-action="cam-torch">Torch</button>
-        <label class="btn btn-sm clickable">
-          Photo
-          <input id="input-barcode-photo" type="file" accept="image/*" capture="environment" class="hidden" />
-        </label>
-      </div>
-      <video id="scanner-video" class="hidden" style="width:100%;height:190px;border-radius:12px;background:#000;object-fit:cover;" playsinline muted></video>
-      <div id="scanner-status" class="muted" style="font-size:12px;">Ready</div>
-      <div class="grid-2">
-        <div style="display:flex;gap:6px;">
-          <input id="input-barcode-manual" type="text" placeholder="Barcode" class="field-input field-sm" />
-          <button type="button" class="btn btn-sm btn-primary" data-action="lookup-barcode">Go</button>
+    <section id="tab-timeline" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Daily Timeline</h2>
+          <span class="muted" id="timelineCount">0 events</span>
         </div>
-        <div style="display:flex;gap:6px;">
-          <input id="input-food-search" type="text" placeholder="Food name" class="field-input field-sm" />
-          <button type="button" class="btn btn-sm" data-action="search-name">Find</button>
-        </div>
+        <div id="timelineList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
-      <div id="search-results-list" class="card-stack" style="gap:6px;max-height:150px;overflow-y:auto;"></div>
-      <div id="scan-product-card" class="subtle-box hidden card-stack" style="gap:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div>
-            <div id="scan-prod-name" style="font-weight:800;"></div>
-            <div id="scan-prod-meta" class="muted" style="font-size:12px;"></div>
+    </section>
+
+    <section id="tab-meals" class="tab-panel" role="tabpanel">
+      <div class="grid-2" id="mealSplitGrid"></div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Pantry</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="pantryInput" type="text" placeholder="Add pantry staple" style="flex:1;min-width:180px;" />
+          <button type="button" class="primary" data-action="addPantry">Add</button>
+        </div>
+        <div id="pantryList" class="pill-row"></div>
+      </div>
+    </section>
+
+    <section id="tab-workouts" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Split Preset</h2>
+          <div class="pill-row" id="splitPresetRow">
+            <button type="button" data-split="Push">Push</button>
+            <button type="button" data-split="Pull">Pull</button>
+            <button type="button" data-split="Legs">Legs</button>
+            <button type="button" data-split="Upper">Upper</button>
+            <button type="button" data-split="Lower">Lower</button>
+            <button type="button" data-split="Core">Core</button>
           </div>
-          <select id="scan-multiplier" class="field-select field-sm" style="width:90px;">
-            <option value="0.5">0.5x</option>
-            <option value="1" selected>1x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
-          </select>
         </div>
-        <div class="grid-5" style="text-align:center;">
-          <div class="subtle-box"><div class="muted" style="font-size:10px;">Kcal</div><strong id="scan-cal">0</strong></div>
-          <div class="subtle-box"><div style="font-size:10px;color:var(--blue);">P</div><strong id="scan-p">0</strong></div>
-          <div class="subtle-box"><div style="font-size:10px;color:var(--emerald);">C</div><strong id="scan-c">0</strong></div>
-          <div class="subtle-box"><div style="font-size:10px;color:var(--amber);">F</div><strong id="scan-f">0</strong></div>
-          <div class="subtle-box"><div style="font-size:10px;color:var(--violet);">Fib</div><strong id="scan-fib">0</strong></div>
-        </div>
-        <div class="grid-2">
-          <button type="button" class="btn btn-sm btn-emerald" data-action="scan-add-scratch">Log to Scratchpad</button>
-          <button type="button" class="btn btn-sm btn-primary" data-action="scan-save-pantry">Save to Pantry</button>
-        </div>
-        <div class="grid-5">
-          <input id="override-cal" type="number" min="0" placeholder="Kcal" class="field-input field-sm" />
-          <input id="override-p" type="number" min="0" placeholder="P" class="field-input field-sm" />
-          <input id="override-c" type="number" min="0" placeholder="C" class="field-input field-sm" />
-          <input id="override-f" type="number" min="0" placeholder="F" class="field-input field-sm" />
-          <button type="button" class="btn btn-sm" data-action="apply-override">Apply</button>
+        <div class="pill-row" id="splitFilterRow">
+          <button type="button" class="active" data-filter="All">All</button>
+          <button type="button" data-filter="Push">Push</button>
+          <button type="button" data-filter="Pull">Pull</button>
+          <button type="button" data-filter="Legs">Legs</button>
+          <button type="button" data-filter="Upper">Upper</button>
+          <button type="button" data-filter="Lower">Lower</button>
+          <button type="button" data-filter="Core">Core</button>
         </div>
       </div>
+      <div id="exerciseList" class="grid-2"></div>
+    </section>
+  </div>
+
+  <div id="scannerModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 class="card-title">Scanner</h2>
+        <button type="button" data-close-modal="scannerModal">Close</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input id="scanQueryInput" type="text" placeholder="Barcode or food name" />
+        <button type="button" class="primary" data-action="runScan">Lookup</button>
+      </div>
+      <div id="scanResults" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
 
-  <!-- HISTORY MODAL -->
-  <div id="modal-history" class="modal-backdrop hidden" data-action="backdrop-close" data-modal="modal-history">
-    <div class="modal-panel card-stack" style="gap:12px;">
-      <div class="card-head" style="margin:0;">
-        <h3 class="card-title">History &amp; Backup</h3>
-        <button type="button" class="btn btn-sm" data-action="close-modal" data-modal="modal-history">Close</button>
+  <div id="backupModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 class="card-title">History &amp; Backup</h2>
+        <button type="button" data-close-modal="backupModal">Close</button>
       </div>
-      <div id="history-rollup" class="grid-4"></div>
-      <div class="subtle-box">
-        <svg id="history-svg" viewBox="0 0 420 120" width="100%" height="120"></svg>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="primary" data-action="exportJson">Export JSON</button>
+        <button type="button" data-action="importJson">Import JSON</button>
+        <button type="button" data-action="saveSnapshot">Save Day</button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button type="button" class="btn btn-sm btn-primary" data-action="log-today">Log Today</button>
-        <button type="button" class="btn btn-sm" data-action="export-json">Export JSON</button>
-        <label class="btn btn-sm clickable">
-          Import JSON
-          <input id="input-import-json" type="file" accept="application/json" class="hidden" />
-        </label>
-      </div>
-      <div class="subtle-box grid-5">
-        <input id="hist-custom-date" type="date" class="field-input field-sm" />
-        <input id="hist-custom-weight" type="number" step="0.1" min="20" placeholder="Weight" class="field-input field-sm" />
-        <input id="hist-custom-cal" type="number" min="0" placeholder="Kcal" class="field-input field-sm" />
-        <input id="hist-custom-p" type="number" min="0" placeholder="Protein" class="field-input field-sm" />
-        <button type="button" class="btn btn-sm btn-emerald" data-action="log-custom-history">+ Add</button>
-      </div>
-      <div id="history-list" class="card-stack" style="gap:6px;max-height:190px;overflow-y:auto;"></div>
+      <textarea id="backupTextarea" rows="8" placeholder="JSON backup data"></textarea>
+      <div id="historyList" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
-
-  <!-- FORMULAS MODAL -->
-  <div id="modal-formulas" class="modal-backdrop hidden" data-action="backdrop-close" data-modal="modal-formulas">
-    <div class="modal-panel card-stack" style="gap:10px;max-width:440px;">
-      <div class="card-head" style="margin:0;">
-        <h3 class="card-title">Formulas</h3>
-        <button type="button" class="btn btn-sm" data-action="close-modal" data-modal="modal-formulas">Close</button>
-      </div>
-      <div class="subtle-box" style="font-size:13px;">BMR: Mifflin-St Jeor</div>
-      <div class="subtle-box" style="font-size:13px;">TDEE: BMR x Activity + Goal + Day</div>
-      <div class="subtle-box" style="font-size:13px;">Body Fat: U.S. Navy Circumference</div>
-      <div class="subtle-box" style="font-size:13px;">Fiber: 14g per 1,000 kcal</div>
-    </div>
-  </div>
-
-  <div id="toast"><span id="toast-msg">Ready</span></div>
 
   <script>
-    (() => {
-      'use strict';
+    (function () {
+      const STORAGE_KEY = "macropulse_v3";
+      const memoryFallback = {};
 
-      const STORAGE_KEY = 'macropulse_v3';
-      const TABS = ['overview', 'macros', 'timeline', 'meals', 'workouts'];
-
-      const memStore = Object.create(null);
-      const storage = {
-        get(k) {
-          try { return window.localStorage.getItem(k); }
-          catch (_) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
-        },
-        set(k, v) {
-          try { window.localStorage.setItem(k, v); }
-          catch (_) { memStore[k] = v; }
-        },
-        remove(k) {
-          try { window.localStorage.removeItem(k); } catch (_) {}
-          delete memStore[k];
-        }
-      };
-
-      const el = (id) => document.getElementById(id);
-      const esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-      const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
-
-      let toastTimer = null;
-      function toast(msg) {
+      function readStorage() {
         try {
-          const box = el('toast');
-          const txt = el('toast-msg');
-          if (!box || !txt) return;
-          txt.textContent = String(msg || '');
-          box.classList.add('is-visible');
-          clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => box.classList.remove('is-visible'), 1700);
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return memoryFallback.state || null;
+      }
+
+      function writeStorage(state) {
+        memoryFallback.state = state;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (_) {}
       }
 
-      function showError(msg) {
-        const b = el('error-banner');
-        const t = el('error-banner-text');
-        if (b && t) {
-          t.textContent = String(msg || 'Error');
-          b.classList.remove('hidden');
-        }
+      const SPLITS = ["Push", "Pull", "Legs", "Upper", "Lower", "Core"];
+      const CATALOG = [
+        ["Barbell Bench Press", "Push"], ["Incline Dumbbell Press", "Push"], ["Weighted Dips", "Push"],
+        ["Cable Chest Fly", "Push"], ["Overhead Barbell Press", "Push"], ["Lateral Cable Raise", "Push"],
+        ["Skull Crushers", "Push"], ["Tricep Rope Pushdown", "Push"], ["Machine Chest Press", "Push"],
+        ["Seated Arnold Press", "Push"], ["Pec Deck", "Push"], ["Single-Arm Tricep Extension", "Push"],
+        ["Barbell Row", "Pull"], ["Weighted Pull-Ups", "Pull"], ["Lat Pulldown", "Pull"],
+        ["Chest-Supported Row", "Pull"], ["Seated Cable Row", "Pull"], ["Straight-Arm Pulldown", "Pull"],
+        ["Face Pulls", "Pull"], ["Rear Delt Fly", "Pull"], ["Barbell Curl", "Pull"],
+        ["Incline Dumbbell Curl", "Pull"], ["Hammer Curl", "Pull"], ["Preacher Curl", "Pull"],
+        ["Barbell Back Squat", "Legs"], ["Romanian Deadlift", "Legs"], ["Leg Press", "Legs"],
+        ["Bulgarian Split Squat", "Legs"], ["Hack Squat", "Legs"], ["Lying Leg Curl", "Legs"],
+        ["Seated Leg Curl", "Legs"], ["Leg Extension", "Legs"], ["Standing Calf Raise", "Legs"],
+        ["Seated Calf Raise", "Legs"], ["Walking Lunges", "Legs"], ["Hip Thrust", "Legs"],
+        ["Incline Machine Press", "Upper"], ["Chest-Supported T-Bar Row", "Upper"], ["Neutral Lat Pulldown", "Upper"],
+        ["Dumbbell Lateral Raise", "Upper"], ["Cable Curl", "Upper"], ["Overhead Cable Extension", "Upper"],
+        ["Dumbbell Bench Press", "Upper"], ["Single-Arm Cable Row", "Upper"], ["Reverse Pec Deck", "Upper"],
+        ["Close-Grip Bench Press", "Upper"], ["EZ-Bar Curl", "Upper"], ["Machine Shoulder Press", "Upper"],
+        ["Front Squat", "Lower"], ["Trap Bar Deadlift", "Lower"], ["Pendulum Squat", "Lower"],
+        ["Nordic Ham Curl", "Lower"], ["Single-Leg Press", "Lower"], ["Goblet Squat", "Lower"],
+        ["Calf Press", "Lower"], ["Glute Ham Raise", "Lower"], ["Cable Pull-Through", "Lower"],
+        ["Sissy Squat", "Lower"], ["Seated Calf Machine", "Lower"], ["Stiff-Leg Deadlift", "Lower"],
+        ["Deficit Weighted Crunch", "Core"], ["Hanging Leg Raise", "Core"], ["Cable Woodchopper", "Core"],
+        ["Ab Wheel Rollout", "Core"], ["Decline Sit-Up", "Core"], ["Pallof Press", "Core"],
+        ["Stomach Vacuum", "Core"], ["Captain Chair Knee Raise", "Core"], ["Weighted Plank", "Core"],
+        ["Reverse Crunch", "Core"], ["Cable Crunch", "Core"], ["Side Bend", "Core"],
+        ["Farmer Carry", "Core"], ["Suitcase Carry", "Core"], ["Dead Bug", "Core"],
+        ["Hollow Body Hold", "Core"]
+      ];
+
+      const SCAN_DB = [
+        { code: "001", name: "Whey Isolate Scoop", cal: 120, pro: 25, carb: 2, fat: 1 },
+        { code: "002", name: "Greek Yogurt Cup", cal: 130, pro: 17, carb: 6, fat: 3 },
+        { code: "003", name: "Chicken Breast 200g", cal: 330, pro: 62, carb: 0, fat: 7 },
+        { code: "004", name: "Jasmine Rice 1 Cup", cal: 205, pro: 4, carb: 45, fat: 0 },
+        { code: "005", name: "Whole Milk 1 Cup", cal: 150, pro: 8, carb: 12, fat: 8 }
+      ];
+
+      function defaultState() {
+        return {
+          targets: { calories: 2750, protein: 145, water: 3000 },
+          water: 0,
+          sodium: 0,
+          potassium: 0,
+          magnesium: 0,
+          scratchpad: "",
+          activeSplit: "Push",
+          filterSplit: "All",
+          foods: [],
+          pantry: ["Oats", "Eggs", "Banana", "Powdered Peanut Butter"],
+          history: [
+            { date: "Day -3", calories: 2640 },
+            { date: "Day -2", calories: 2780 },
+            { date: "Day -1", calories: 2590 }
+          ],
+          workouts: CATALOG.map(([name, split], idx) => ({
+            id: "ex_" + idx,
+            name,
+            split,
+            weight: 0,
+            reps: 0,
+            sets: 0,
+            pr: 0
+          }))
+        };
       }
 
-      window.addEventListener('error', (ev) => showError(ev.message || 'Error'));
-      window.addEventListener('unhandledrejection', (ev) => {
-        const reason = ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason || 'Error');
-        showError(reason);
-      });
+      let state = Object.assign(defaultState(), readStorage() || {});
+      if (!Array.isArray(state.workouts) || state.workouts.length !== CATALOG.length) {
+        state.workouts = defaultState().workouts;
+      }
 
-      const GOAL_OFFSETS = { cut: -500, maintain: 0, bulk: 300 };
-      const GOAL_LABELS = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
-      const MACRO_PRESETS = {
-        balanced: { protein: 30, carbs: 40, fats: 30 },
-        'high-protein': { protein: 40, carbs: 35, fats: 25 },
-        athletic: { protein: 25, carbs: 50, fats: 25 },
-        'low-carb': { protein: 35, carbs: 20, fats: 45 },
-        keto: { protein: 25, carbs: 5, fats: 70 }
-      };
-      const ACTIVITY_LEVELS = [
-        { value: 1.2, name: 'Sedentary' },
-        { value: 1.375, name: 'Light' },
-        { value: 1.55, name: 'Moderate' },
-        { value: 1.725, name: 'High' },
-        { value: 1.9, name: 'Max' }
-      ];
+      const errorBanner = document.getElementById("errorBanner");
+      function showError(msg) {
+        if (!errorBanner) return;
+        errorBanner.textContent = msg;
+        errorBanner.classList.add("show");
+      }
 
-      const MEAL_PRESETS = {
-        shake: { id: 'preset-shake', name: 'Whey Shake', cal: 460, p: 42, c: 52, f: 8, fib: 6 },
-        steak: { id: 'preset-steak', name: 'Steak & Rice', cal: 580, p: 50, c: 62, f: 13, fib: 1 },
-        meatballs: { id: 'preset-meatballs', name: 'Meatballs & Pasta', cal: 640, p: 48, c: 74, f: 16, fib: 5 }
-      };
-
-      const EXERCISES = [
-        { id: 'inc-db-press', name: 'Incline DB Press', muscle: 'Upper Chest', equip: 'Dumbbell', sets: '3-4x8-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'inc-bb-press', name: 'Incline BB Bench', muscle: 'Upper Chest', equip: 'Barbell', sets: '3-4x6-10', pf: false, splits: ['push', 'upper'] },
-        { id: 'inc-smith-press', name: 'Incline Smith Press', muscle: 'Upper Chest', equip: 'Machine', sets: '3x8-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'low-cable-fly', name: 'Low Cable Fly', muscle: 'Upper Chest', equip: 'Cable', sets: '3x12-15', pf: true, splits: ['push', 'upper'] },
-        { id: 'flat-bb-press', name: 'Flat BB Bench', muscle: 'Chest', equip: 'Barbell', sets: '3-4x6-10', pf: false, splits: ['push', 'upper'] },
-        { id: 'flat-db-press', name: 'Flat DB Press', muscle: 'Chest', equip: 'Dumbbell', sets: '3x8-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'pec-deck', name: 'Pec Deck', muscle: 'Chest', equip: 'Machine', sets: '3x12-15', pf: true, splits: ['push', 'upper'] },
-        { id: 'chest-dip', name: 'Chest Dip', muscle: 'Chest', equip: 'Bodyweight', sets: '3x8-12', pf: false, splits: ['push', 'upper'] },
-        { id: 'decline-press', name: 'Decline Press', muscle: 'Chest', equip: 'Machine', sets: '3x10-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'pushup-deficit', name: 'Deficit Push-Up', muscle: 'Chest', equip: 'Bodyweight', sets: '3xMAX', pf: true, splits: ['push', 'upper', 'core'] },
-        { id: 'cable-lat-pulldown', name: 'Lat Pulldown', muscle: 'Lats', equip: 'Cable', sets: '3-4x8-12', pf: true, splits: ['pull', 'upper'] },
-        { id: 'wide-pulldown', name: 'Wide Pulldown', muscle: 'Lats', equip: 'Cable', sets: '3x10-12', pf: true, splits: ['pull', 'upper'] },
-        { id: 'pullup-strict', name: 'Pull-Up', muscle: 'Lats', equip: 'Bodyweight', sets: '3-4x6-12', pf: false, splits: ['pull', 'upper'] },
-        { id: 'sa-cable-row', name: 'SA Cable Row', muscle: 'Lats', equip: 'Cable', sets: '3x10-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'straight-arm-pull', name: 'Straight-Arm Pullover', muscle: 'Lats', equip: 'Cable', sets: '3x12-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'chest-row', name: 'Chest Row', muscle: 'Back', equip: 'Machine', sets: '3x10-12', pf: true, splits: ['pull', 'upper'] },
-        { id: 'bb-row', name: 'BB Row', muscle: 'Back', equip: 'Barbell', sets: '3-4x6-10', pf: false, splits: ['pull', 'upper'] },
-        { id: 'db-row-bench', name: 'DB Row', muscle: 'Back', equip: 'Dumbbell', sets: '3x8-12', pf: true, splits: ['pull', 'upper'] },
-        { id: 'seated-cable-row', name: 'Seated Cable Row', muscle: 'Back', equip: 'Cable', sets: '3x10-12', pf: true, splits: ['pull', 'upper'] },
-        { id: 't-bar-row', name: 'T-Bar Row', muscle: 'Back', equip: 'Barbell', sets: '3x8-12', pf: false, splits: ['pull', 'upper'] },
-        { id: 'rack-pull', name: 'Trap Bar Deadlift', muscle: 'Back', equip: 'Barbell', sets: '2-3x5-8', pf: false, splits: ['pull', 'legs', 'lower'] },
-        { id: 'ohp-bb', name: 'Standing OHP', muscle: 'Shoulders', equip: 'Barbell', sets: '3x6-10', pf: false, splits: ['push', 'upper', 'core'] },
-        { id: 'seated-db-ohp', name: 'Seated DB Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: '3x8-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'machine-ohp', name: 'Machine Press', muscle: 'Shoulders', equip: 'Machine', sets: '3x8-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'arnold-press', name: 'Arnold Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: '3x10-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'cable-lat-raise', name: 'Cable Lateral Raise', muscle: 'Side/Rear Delts', equip: 'Cable', sets: '3-4x12-20', pf: true, splits: ['push', 'upper'] },
-        { id: 'db-lat-raise', name: 'DB Lateral Raise', muscle: 'Side/Rear Delts', equip: 'Dumbbell', sets: '4x12-20', pf: true, splits: ['push', 'upper'] },
-        { id: 'mach-lat-raise', name: 'Machine Lateral Raise', muscle: 'Side/Rear Delts', equip: 'Machine', sets: '3-4x12-20', pf: true, splits: ['push', 'upper'] },
-        { id: 'cable-face-pull', name: 'Face Pull', muscle: 'Side/Rear Delts', equip: 'Cable', sets: '3x15-20', pf: true, splits: ['pull', 'upper'] },
-        { id: 'rev-pec-deck', name: 'Reverse Pec Deck', muscle: 'Side/Rear Delts', equip: 'Machine', sets: '3-4x12-18', pf: true, splits: ['pull', 'upper'] },
-        { id: 'bent-rear-fly', name: 'Rear Fly', muscle: 'Side/Rear Delts', equip: 'Dumbbell', sets: '3x15-20', pf: true, splits: ['pull', 'upper'] },
-        { id: 'hack-squat', name: 'Hack Squat', muscle: 'Quads', equip: 'Machine', sets: '3x8-12', pf: true, splits: ['legs', 'lower'] },
-        { id: 'bb-back-squat', name: 'Back Squat', muscle: 'Quads', equip: 'Barbell', sets: '3-4x5-8', pf: false, splits: ['legs', 'lower', 'core'] },
-        { id: 'front-squat', name: 'Front Squat', muscle: 'Quads', equip: 'Barbell', sets: '3x6-10', pf: false, splits: ['legs', 'lower', 'core'] },
-        { id: 'leg-ext', name: 'Leg Extension', muscle: 'Quads', equip: 'Machine', sets: '3x12-15', pf: true, splits: ['legs', 'lower'] },
-        { id: 'bss-db', name: 'Bulgarian Split Squat', muscle: 'Quads', equip: 'Dumbbell', sets: '3x8-12', pf: true, splits: ['legs', 'lower'] },
-        { id: 'pendulum-squat', name: 'Pendulum Squat', muscle: 'Quads', equip: 'Machine', sets: '3x8-12', pf: false, splits: ['legs', 'lower'] },
-        { id: 'rev-lunge', name: 'Reverse Lunge', muscle: 'Quads', equip: 'Dumbbell', sets: '3x10-12', pf: true, splits: ['legs', 'lower'] },
-        { id: 'rdl', name: 'Romanian Deadlift', muscle: 'Hamstrings', equip: 'Barbell', sets: '3x6-10', pf: false, splits: ['pull', 'legs', 'lower'] },
-        { id: 'db-rdl', name: 'DB RDL', muscle: 'Hamstrings', equip: 'Dumbbell', sets: '3x8-12', pf: true, splits: ['pull', 'legs', 'lower'] },
-        { id: 'seated-leg-curl', name: 'Seated Leg Curl', muscle: 'Hamstrings', equip: 'Machine', sets: '3-4x10-15', pf: true, splits: ['legs', 'lower'] },
-        { id: 'lying-leg-curl', name: 'Lying Leg Curl', muscle: 'Hamstrings', equip: 'Machine', sets: '3x10-15', pf: true, splits: ['legs', 'lower'] },
-        { id: 'nordic-curl', name: 'Nordic Curl', muscle: 'Hamstrings', equip: 'Bodyweight', sets: '3x5-10', pf: false, splits: ['legs', 'lower'] },
-        { id: 'good-morning', name: 'Good Morning', muscle: 'Hamstrings', equip: 'Barbell', sets: '3x8-12', pf: false, splits: ['pull', 'legs', 'lower'] },
-        { id: 'hip-thrust', name: 'Hip Thrust', muscle: 'Glutes', equip: 'Barbell', sets: '3x8-12', pf: false, splits: ['legs', 'lower'] },
-        { id: 'glute-bridge-mach', name: 'Glute Drive', muscle: 'Glutes', equip: 'Machine', sets: '3x10-15', pf: true, splits: ['legs', 'lower'] },
-        { id: 'cable-kickback', name: 'Cable Kickback', muscle: 'Glutes', equip: 'Cable', sets: '3x12-18', pf: true, splits: ['legs', 'lower'] },
-        { id: 'abductor-mach', name: 'Hip Abduction', muscle: 'Glutes', equip: 'Machine', sets: '3-4x15-25', pf: true, splits: ['legs', 'lower'] },
-        { id: 'step-up', name: 'Step-Up', muscle: 'Glutes', equip: 'Dumbbell', sets: '3x10-12', pf: true, splits: ['legs', 'lower'] },
-        { id: 'inc-curl', name: 'Incline Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: '3x10-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'bb-curl', name: 'EZ Curl', muscle: 'Biceps', equip: 'Barbell', sets: '3x8-12', pf: false, splits: ['pull', 'upper'] },
-        { id: 'cable-bayesian', name: 'Cable Curl', muscle: 'Biceps', equip: 'Cable', sets: '3x12-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'hammer-curl', name: 'Hammer Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: '3x10-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'preacher-curl', name: 'Preacher Curl', muscle: 'Biceps', equip: 'Machine', sets: '3x10-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'conc-curl', name: 'Concentration Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: '3x12-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'oh-tri-ext', name: 'Overhead Cable Ext', muscle: 'Triceps', equip: 'Cable', sets: '3x12-15', pf: true, splits: ['push', 'upper'] },
-        { id: 'rope-pushdown', name: 'Rope Pushdown', muscle: 'Triceps', equip: 'Cable', sets: '3-4x12-15', pf: true, splits: ['push', 'upper'] },
-        { id: 'skullcrusher', name: 'Skullcrusher', muscle: 'Triceps', equip: 'Barbell', sets: '3x8-12', pf: false, splits: ['push', 'upper'] },
-        { id: 'jm-press', name: 'JM Press', muscle: 'Triceps', equip: 'Machine', sets: '3x8-12', pf: true, splits: ['push', 'upper'] },
-        { id: 'close-bench', name: 'Close Bench', muscle: 'Triceps', equip: 'Barbell', sets: '3x8-10', pf: false, splits: ['push', 'upper'] },
-        { id: 'db-oh-ext', name: 'DB Overhead Ext', muscle: 'Triceps', equip: 'Dumbbell', sets: '3x10-15', pf: true, splits: ['push', 'upper'] },
-        { id: 'rev-cable-curl', name: 'Reverse Cable Curl', muscle: 'Forearms', equip: 'Cable', sets: '3x12-15', pf: true, splits: ['pull', 'upper'] },
-        { id: 'wrist-curl', name: 'Wrist Curl', muscle: 'Forearms', equip: 'Dumbbell', sets: '3x15-20', pf: true, splits: ['pull', 'upper'] },
-        { id: 'farmers-carry', name: 'Farmers Carry', muscle: 'Forearms', equip: 'Dumbbell', sets: '3x40s', pf: true, splits: ['pull', 'core'] },
-        { id: 'calf-raise', name: 'Standing Calf Raise', muscle: 'Calves', equip: 'Machine', sets: '4x10-15', pf: true, splits: ['legs', 'lower'] },
-        { id: 'seated-calf', name: 'Seated Calf Raise', muscle: 'Calves', equip: 'Machine', sets: '3-4x12-20', pf: true, splits: ['legs', 'lower'] },
-        { id: 'lp-calf', name: 'Leg Press Calf', muscle: 'Calves', equip: 'Machine', sets: '3x12-18', pf: true, splits: ['legs', 'lower'] },
-        { id: 'cable-crunch', name: 'Cable Crunch', muscle: 'Abs', equip: 'Cable', sets: '3x12-20', pf: true, splits: ['core'] },
-        { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', muscle: 'Abs', equip: 'Bodyweight', sets: '3x10-15', pf: false, splits: ['core', 'lower'] },
-        { id: 'ab-wheel', name: 'Ab Wheel', muscle: 'Abs', equip: 'Bodyweight', sets: '3x8-15', pf: true, splits: ['core', 'upper'] },
-        { id: 'pallof-press', name: 'Pallof Press', muscle: 'Abs', equip: 'Cable', sets: '3x12', pf: true, splits: ['core'] },
-        { id: 'decl-situp', name: 'Decline Crunch', muscle: 'Abs', equip: 'Bodyweight', sets: '3x12-20', pf: true, splits: ['core'] },
-        { id: 'sled-push', name: 'Sled Push', muscle: 'Quads', equip: 'Machine', sets: '4x20m', pf: false, splits: ['legs', 'lower', 'core'] },
-        { id: 'db-pullover', name: 'DB Pullover', muscle: 'Lats', equip: 'Dumbbell', sets: '3x12-15', pf: true, splits: ['pull', 'upper', 'push'] },
-        { id: 'cable-y-raise', name: 'Cable Y-Raise', muscle: 'Side/Rear Delts', equip: 'Cable', sets: '3x15-20', pf: true, splits: ['pull', 'upper'] },
-        { id: 'copenhagen-plank', name: 'Copenhagen Plank', muscle: 'Glutes', equip: 'Bodyweight', sets: '3x25s', pf: true, splits: ['legs', 'lower', 'core'] }
-      ];
-
-      const SPLIT_PRESETS = {
-        push: ['inc-db-press', 'flat-bb-press', 'seated-db-ohp', 'cable-lat-raise', 'rope-pushdown', 'oh-tri-ext'],
-        pull: ['cable-lat-pulldown', 'chest-row', 'seated-cable-row', 'cable-face-pull', 'inc-curl', 'hammer-curl'],
-        legs: ['hack-squat', 'rdl', 'leg-ext', 'seated-leg-curl', 'hip-thrust', 'calf-raise'],
-        upper: ['inc-db-press', 'cable-lat-pulldown', 'seated-db-ohp', 'chest-row', 'cable-lat-raise', 'inc-curl'],
-        lower: ['bb-back-squat', 'db-rdl', 'bss-db', 'lying-leg-curl', 'calf-raise', 'cable-crunch']
-      };
-
-      const state = {
-        activeTab: 'overview',
-        unit: 'metric',
-        sex: 'male',
-        goal: 'maintain',
-        dayType: 'training',
-        activity: 1.55,
-        meals: 4,
-        workoutCarbFocus: false,
-        paceKg: 0.5,
-        macros: { protein: 30, carbs: 40, fats: 30 },
-        scratch: { cal: 0, p: 0, c: 0, f: 0, fib: 0 },
-        hydration: { oz: 0, na: 0, k: 0, mg: 0 },
-        pantry: [],
-        history: [],
-        workoutFilter: { muscle: 'All', equip: 'All', split: 'all', pfOnly: false },
-        session: [],
-        exerciseMemory: {}
-      };
-
-      let lastScanned = null;
-      let scanStream = null;
-      let scanPaused = false;
-      let scanLoopId = null;
-      let torchOn = false;
-      let timerSec = 90;
-      let timerInterval = null;
+      window.addEventListener("error", (e) => showError(e.message || "Runtime error"));
+      window.addEventListener("unhandledrejection", (e) => showError(String(e.reason || "Promise error")));
 
       function saveState() {
-        try {
-          const payload = {
-            version: 3,
-            unit: state.unit,
-            sex: state.sex,
-            goal: state.goal,
-            dayType: state.dayType,
-            activity: state.activity,
-            meals: state.meals,
-            workoutCarbFocus: state.workoutCarbFocus,
-            paceKg: state.paceKg,
-            macros: state.macros,
-            scratch: state.scratch,
-            hydration: state.hydration,
-            pantry: state.pantry,
-            history: state.history,
-            workoutFilter: state.workoutFilter,
-            session: state.session,
-            exerciseMemory: state.exerciseMemory,
-            inputs: {
-              age: el('input-age')?.value || '28',
-              weight: el('input-weight')?.value || '78',
-              heightCm: el('input-height-cm')?.value || '178',
-              heightFt: el('input-height-ft')?.value || '5',
-              heightIn: el('input-height-in')?.value || '10',
-              neck: el('input-neck')?.value || '38',
-              waist: el('input-waist')?.value || '84',
-              hip: el('input-hip')?.value || '96',
-              targetWeight: el('input-target-weight')?.value || '72'
-            }
-          };
-          storage.set(STORAGE_KEY, JSON.stringify(payload));
-        } catch (_) {}
+        writeStorage(state);
       }
 
-      function loadState() {
-        try {
-          const raw = storage.get(STORAGE_KEY);
-          if (!raw) return;
-          const d = JSON.parse(raw);
-          if (!d || typeof d !== 'object') return;
-          if (d.unit === 'imperial' || d.unit === 'metric') state.unit = d.unit;
-          if (d.sex === 'female' || d.sex === 'male') state.sex = d.sex;
-          if (GOAL_OFFSETS[d.goal] !== undefined) state.goal = d.goal;
-          if (d.dayType === 'rest' || d.dayType === 'training') state.dayType = d.dayType;
-          if (Number.isFinite(d.activity)) state.activity = d.activity;
-          if ([3, 4, 5].includes(d.meals)) state.meals = d.meals;
-          if (typeof d.workoutCarbFocus === 'boolean') state.workoutCarbFocus = d.workoutCarbFocus;
-          if (Number.isFinite(d.paceKg)) state.paceKg = d.paceKg;
-          if (d.macros) state.macros = { ...state.macros, ...d.macros };
-          if (d.scratch) state.scratch = { ...state.scratch, ...d.scratch };
-          if (d.hydration) state.hydration = { ...state.hydration, ...d.hydration };
-          if (Array.isArray(d.pantry)) state.pantry = d.pantry;
-          if (Array.isArray(d.history)) state.history = d.history;
-          if (d.workoutFilter) state.workoutFilter = { ...state.workoutFilter, ...d.workoutFilter };
-          if (Array.isArray(d.session)) state.session = d.session;
-          if (d.exerciseMemory && typeof d.exerciseMemory === 'object') state.exerciseMemory = d.exerciseMemory;
-          if (d.inputs) {
-            const map = {
-              'input-age': d.inputs.age,
-              'input-weight': d.inputs.weight,
-              'input-height-cm': d.inputs.heightCm,
-              'input-height-ft': d.inputs.heightFt,
-              'input-height-in': d.inputs.heightIn,
-              'input-neck': d.inputs.neck,
-              'input-waist': d.inputs.waist,
-              'input-hip': d.inputs.hip,
-              'input-target-weight': d.inputs.targetWeight
-            };
-            Object.entries(map).forEach(([id, val]) => {
-              if (val !== undefined && el(id)) el(id).value = val;
-            });
-          }
-        } catch (_) {}
-      }
-
-      function switchTab(name) {
-        if (!TABS.includes(name)) return;
-        state.activeTab = name;
-        TABS.forEach((t) => {
-          const panel = el(`tab-${t}`);
-          if (panel) panel.classList.toggle('hidden', t !== name);
+      function setTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
         });
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          btn.classList.toggle('is-active', btn.dataset.tab === name);
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "tab-" + tabName);
         });
-        if (name === 'workouts') renderWorkouts();
       }
 
-      function openModal(id) {
-        const m = el(id);
-        if (!m) return;
-        m.classList.remove('hidden');
-        if (id === 'modal-history') renderHistoryModal();
-      }
-
-      function closeModal(id) {
-        const m = el(id);
-        if (!m) return;
-        m.classList.add('hidden');
-        if (id === 'modal-scanner') stopCamera();
-      }
-
-      function getMetricInputs() {
-        const age = Math.max(15, parseFloat(el('input-age')?.value) || 28);
-        let weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg;
-        if (state.unit === 'metric') {
-          weightKg = Math.max(20, parseFloat(el('input-weight')?.value) || 78);
-          heightCm = Math.max(100, parseFloat(el('input-height-cm')?.value) || 178);
-          neckCm = Math.max(15, parseFloat(el('input-neck')?.value) || 38);
-          waistCm = Math.max(40, parseFloat(el('input-waist')?.value) || 84);
-          hipCm = Math.max(50, parseFloat(el('input-hip')?.value) || 96);
-          targetWeightKg = Math.max(20, parseFloat(el('input-target-weight')?.value) || weightKg);
-        } else {
-          const lbs = Math.max(40, parseFloat(el('input-weight')?.value) || 172);
-          const ft = parseFloat(el('input-height-ft')?.value) || 5;
-          const inc = parseFloat(el('input-height-in')?.value) || 10;
-          weightKg = lbs * 0.45359237;
-          heightCm = ((ft * 12) + inc) * 2.54;
-          neckCm = (parseFloat(el('input-neck')?.value) || 15) * 2.54;
-          waistCm = (parseFloat(el('input-waist')?.value) || 33) * 2.54;
-          hipCm = (parseFloat(el('input-hip')?.value) || 38) * 2.54;
-          targetWeightKg = (parseFloat(el('input-target-weight')?.value) || lbs) * 0.45359237;
+      function setModal(id, open) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.toggle("open", open);
+        modal.setAttribute("aria-hidden", open ? "false" : "true");
+        if (open && id === "backupModal") {
+          document.getElementById("backupTextarea").value = JSON.stringify(state, null, 2);
+          renderHistory();
         }
-        return { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg };
       }
 
-      function populatePaceOptions() {
-        const select = el('input-pace');
-        if (!select) return;
-        const opts = state.unit === 'metric'
-          ? [{ kg: 0.25, label: '0.25 kg / wk' }, { kg: 0.5, label: '0.50 kg / wk' }, { kg: 0.75, label: '0.75 kg / wk' }, { kg: 1.0, label: '1.00 kg / wk' }]
-          : [{ kg: 0.226796, label: '0.5 lb / wk' }, { kg: 0.453592, label: '1.0 lb / wk' }, { kg: 0.680389, label: '1.5 lb / wk' }, { kg: 0.907185, label: '2.0 lb / wk' }];
-        select.innerHTML = opts.map((o) => `<option value="${o.kg}" ${Math.abs(o.kg - state.paceKg) < 0.06 ? 'selected' : ''}>${o.label}</option>`).join('');
-        state.paceKg = parseFloat(select.value) || 0.5;
+      function totals() {
+        return state.foods.reduce(
+          (acc, f) => {
+            acc.calories += Number(f.cal) || 0;
+            acc.protein += Number(f.pro) || 0;
+            acc.carbs += Number(f.carb) || 0;
+            acc.fat += Number(f.fat) || 0;
+            return acc;
+          },
+          { calories: 0, protein: 0, carbs: 0, fat: 0 }
+        );
       }
 
-      function syncControls() {
-        const imp = state.unit === 'imperial';
-        el('height-metric-group')?.classList.toggle('hidden', imp);
-        el('height-imperial-group')?.classList.toggle('hidden', !imp);
-        el('hip-group')?.classList.toggle('hidden', state.sex !== 'female');
-        if (el('unit-badge')) el('unit-badge').textContent = imp ? 'ft/in / lbs' : 'cm / kg';
-        document.querySelectorAll('.weight-unit').forEach((s) => { s.textContent = imp ? 'lbs' : 'kg'; });
-        document.querySelectorAll('.length-unit').forEach((s) => { s.textContent = imp ? 'in' : 'cm'; });
-        document.querySelectorAll('.unit-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.unit === state.unit));
-        document.querySelectorAll('.sex-btn').forEach((b) => b.classList.toggle('btn-pill', b.dataset.sex === state.sex));
-        document.querySelectorAll('.goal-btn').forEach((b) => b.classList.toggle('btn-pill', b.dataset.goal === state.goal));
-        document.querySelectorAll('.day-btn').forEach((b) => b.classList.toggle('btn-pill', b.dataset.day === state.dayType));
-        document.querySelectorAll('.meal-count-btn').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.meals) === state.meals));
+      function sessionVolume() {
+        return state.workouts.reduce(
+          (sum, ex) => sum + (Number(ex.weight) || 0) * (Number(ex.reps) || 0) * (Number(ex.sets) || 0),
+          0
+        );
       }
 
-      function updateDonut(pPct, cPct, fPct) {
-        const circ = 2 * Math.PI * 38;
-        const pLen = (pPct / 100) * circ;
-        const cLen = (cPct / 100) * circ;
-        const fLen = (fPct / 100) * circ;
-        el('donut-protein')?.setAttribute('stroke-dasharray', `${pLen} ${circ}`);
-        el('donut-protein')?.setAttribute('stroke-dashoffset', '0');
-        el('donut-carbs')?.setAttribute('stroke-dasharray', `${cLen} ${circ}`);
-        el('donut-carbs')?.setAttribute('stroke-dashoffset', `${-pLen}`);
-        el('donut-fats')?.setAttribute('stroke-dasharray', `${fLen} ${circ}`);
-        el('donut-fats')?.setAttribute('stroke-dashoffset', `${-(pLen + cLen)}`);
+      function renderCharts(t) {
+        const macroSvg = document.getElementById("macroChart");
+        const pCal = t.protein * 4;
+        const cCal = t.carbs * 4;
+        const fCal = t.fat * 9;
+        const sum = Math.max(1, pCal + cCal + fCal);
+        const pW = Math.round((pCal / sum) * 380);
+        const cW = Math.round((cCal / sum) * 380);
+        const fW = Math.max(0, 380 - pW - cW);
+        macroSvg.innerHTML = `
+          <rect x="20" y="34" width="${pW}" height="28" rx="6" fill="#6366f1"></rect>
+          <rect x="${20 + pW}" y="34" width="${cW}" height="28" fill="#10b981"></rect>
+          <rect x="${20 + pW + cW}" y="34" width="${fW}" height="28" rx="6" fill="#f59e0b"></rect>
+          <text x="20" y="92" fill="#94a3b8" font-size="13">P ${t.protein}g · C ${t.carbs}g · F ${t.fat}g</text>
+        `;
+
+        const trendSvg = document.getElementById("trendChart");
+        const series = [...state.history.slice(-6).map((h) => Number(h.calories) || 0), t.calories];
+        const maxVal = Math.max(1000, ...series);
+        const pts = series
+          .map((v, i) => {
+            const x = 24 + (i * (372 / Math.max(1, series.length - 1)));
+            const y = 96 - (v / maxVal) * 70;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          })
+          .join(" ");
+        trendSvg.innerHTML = `
+          <polyline fill="none" stroke="#6366f1" stroke-width="3" points="${pts}"></polyline>
+          <text x="24" y="114" fill="#94a3b8" font-size="12">Peak ${maxVal} kcal</text>
+        `;
       }
 
-      function renderScratchpad(targetCal, targetP, targetC, targetF, targetFib) {
-        const s = state.scratch;
-        if (el('scratch-cal')) el('scratch-cal').value = s.cal;
-        if (el('scratch-p')) el('scratch-p').value = s.p;
-        if (el('scratch-c')) el('scratch-c').value = s.c;
-        if (el('scratch-f')) el('scratch-f').value = s.f;
-        if (el('scratch-fib')) el('scratch-fib').value = s.fib;
+      function renderAll() {
+        const t = totals();
+        const vol = sessionVolume();
 
-        const rows = [
-          { label: 'Calories', val: s.cal, goal: targetCal, color: '#6366f1' },
-          { label: 'Protein', val: s.p, goal: targetP, color: '#3b82f6' },
-          { label: 'Carbs', val: s.c, goal: targetC, color: '#10b981' },
-          { label: 'Fat', val: s.f, goal: targetF, color: '#f59e0b' },
-          { label: 'Fiber', val: s.fib, goal: targetFib, color: '#8b5cf6' }
-        ];
-        const box = el('scratch-bars');
-        if (!box) return;
-        box.innerHTML = rows.map((r) => {
-          const pct = Math.min(100, Math.max(0, (r.val / Math.max(1, r.goal)) * 100));
-          const rem = Math.round(r.goal - r.val);
-          return `<div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-              <strong>${r.label} ${fmt(r.val)} / ${fmt(r.goal)}</strong>
-              <span class="muted">${rem >= 0 ? `${fmt(rem)} left` : `+${fmt(Math.abs(rem))}`}</span>
+        document.getElementById("kpiCalories").textContent = t.calories;
+        document.getElementById("kpiProtein").textContent = t.protein + "g";
+        document.getElementById("kpiWater").textContent = state.water + " ml";
+        document.getElementById("kpiVolume").textContent = vol.toLocaleString();
+        document.getElementById("kpiSplitLabel").textContent = state.activeSplit;
+        document.getElementById("macroRatioLabel").textContent = `${t.protein}g / ${t.carbs}g / ${t.fat}g`;
+
+        document.getElementById("barCalories").style.width = Math.min(100, (t.calories / Math.max(1, state.targets.calories)) * 100) + "%";
+        document.getElementById("barProtein").style.width = Math.min(100, (t.protein / Math.max(1, state.targets.protein)) * 100) + "%";
+        document.getElementById("barWater").style.width = Math.min(100, (state.water / Math.max(1, state.targets.water)) * 100) + "%";
+
+        document.getElementById("targetCalInput").value = state.targets.calories;
+        document.getElementById("targetProInput").value = state.targets.protein;
+        document.getElementById("targetWaterInput").value = state.targets.water;
+        document.getElementById("scratchpadInput").value = state.scratchpad;
+
+        document.getElementById("electrolyteSummary").innerHTML = `
+          <span class="pill">Na ${state.sodium} mg</span>
+          <span class="pill">K ${state.potassium} mg</span>
+          <span class="pill">Mg ${state.magnesium} mg</span>
+        `;
+
+        renderCharts(t);
+        renderFoods();
+        renderTimeline();
+        renderMealSplit();
+        renderPantry();
+        renderWorkouts();
+      }
+
+      function renderFoods() {
+        const list = document.getElementById("foodList");
+        document.getElementById("foodCountLabel").textContent = state.foods.length + " items";
+        if (!state.foods.length) {
+          list.innerHTML = `<div class="muted">No entries logged.</div>`;
+          return;
+        }
+        list.innerHTML = state.foods
+          .map(
+            (f, i) => `
+          <div class="row-item">
+            <div>
+              <strong>${escapeHtml(f.name)}</strong>
+              <div class="muted">${f.meal} · ${f.cal} kcal · P ${f.pro}g · C ${f.carb}g · F ${f.fat}g</div>
             </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${r.color};"></div></div>
-          </div>`;
-        }).join('');
+            <button type="button" data-action="deleteFood" data-index="${i}">Remove</button>
+          </div>`
+          )
+          .join("");
       }
 
-      function renderHydration(goalOz) {
-        const safeGoal = Math.max(32, Math.round(goalOz || 100));
-        const cur = Math.max(0, Number(state.hydration?.oz) || 0);
-        const pct = Math.min(100, Math.round((cur / safeGoal) * 100));
-        const circ = 2 * Math.PI * 32;
-        const ring = el('hydration-ring');
-        if (ring) {
-          ring.setAttribute('stroke-dasharray', circ.toFixed(1));
-          ring.setAttribute('stroke-dashoffset', (circ - (pct / 100) * circ).toFixed(1));
-        }
-        if (el('hydration-pct')) el('hydration-pct').textContent = `${pct}%`;
-        if (el('hydration-current')) el('hydration-current').textContent = String(Math.round(cur));
-        if (el('hydration-goal')) el('hydration-goal').textContent = String(safeGoal);
-        if (el('hydration-metric-sub')) el('hydration-metric-sub').textContent = `${(cur * 0.0295735).toFixed(2)} L`;
-        if (el('elec-na')) el('elec-na').textContent = fmt(state.hydration.na);
-        if (el('elec-k')) el('elec-k').textContent = fmt(state.hydration.k);
-        if (el('elec-mg')) el('elec-mg').textContent = fmt(state.hydration.mg);
+      function renderTimeline() {
+        const list = document.getElementById("timelineList");
+        document.getElementById("timelineCount").textContent = state.foods.length + " events";
+        list.innerHTML = state.foods.length
+          ? state.foods
+              .map(
+                (f) => `<div class="row-item"><span>${escapeHtml(f.meal)} · ${escapeHtml(f.name)}</span><span class="muted">${f.cal} kcal</span></div>`
+              )
+              .join("")
+          : `<div class="muted">Timeline empty.</div>`;
+      }
+
+      function renderMealSplit() {
+        const meals = ["Breakfast", "Lunch", "Dinner", "Snack"];
+        const grid = document.getElementById("mealSplitGrid");
+        grid.innerHTML = meals
+          .map((meal) => {
+            const items = state.foods.filter((f) => f.meal === meal);
+            const cal = items.reduce((s, x) => s + (Number(x.cal) || 0), 0);
+            const pro = items.reduce((s, x) => s + (Number(x.pro) || 0), 0);
+            return `<div class="card"><h2 class="card-title">${meal}</h2><div class="kpi-val">${cal} kcal</div><span class="muted">${pro}g protein · ${items.length} items</span></div>`;
+          })
+          .join("");
       }
 
       function renderPantry() {
-        const q = (el('pantry-search')?.value || '').trim().toLowerCase();
-        const items = state.pantry.filter((item) => !q || item.name.toLowerCase().includes(q));
-        const box = el('pantry-list');
-        if (!box) return;
-        if (!items.length) {
-          box.innerHTML = '<div class="muted" style="font-size:13px;">No saved items</div>';
-          return;
-        }
-        box.innerHTML = items.map((item) => `
-          <div class="subtle-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div style="min-width:0;">
-              <div style="font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(item.name)}</div>
-              <div class="muted" style="font-size:11px;">${fmt(item.cal)} kcal · P${item.p} C${item.c} F${item.f}</div>
-            </div>
-            <div style="display:flex;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn btn-sm btn-emerald" data-action="pantry-add" data-id="${esc(item.id)}">+ Log</button>
-              <button type="button" class="btn btn-sm btn-danger" data-action="pantry-del" data-id="${esc(item.id)}">Del</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      function renderMealSplit(totalCal, totalP, totalC, totalF) {
-        const grid = el('meal-split-grid');
-        if (!grid) return;
-        const n = state.meals;
-        let weights = Array(n).fill(1 / n);
-        let labels = Array.from({ length: n }, (_, i) => `Meal ${i + 1}`);
-        if (state.workoutCarbFocus) {
-          if (n === 3) { weights = [0.2, 0.4, 0.4]; labels = ['Meal 1', 'Pre', 'Post']; }
-          else if (n === 4) { weights = [0.15, 0.35, 0.35, 0.15]; labels = ['AM', 'Pre', 'Post', 'PM']; }
-          else { weights = [0.12, 0.3, 0.3, 0.16, 0.12]; labels = ['M1', 'Pre', 'Post', 'M4', 'M5']; }
-        }
-        grid.innerHTML = Array.from({ length: n }, (_, i) => {
-          const mP = Math.round(totalP / n);
-          const mF = Math.round(totalF / n);
-          const mC = Math.round(totalC * weights[i]);
-          const mCal = (mP * 4) + (mC * 4) + (mF * 9);
-          return `<div class="subtle-box">
-            <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:8px;">
-              <span>${labels[i]}</span>
-              <span>${fmt(mCal)} kcal</span>
-            </div>
-            <div class="grid-3" style="gap:6px;text-align:center;font-size:12px;">
-              <div class="card" style="padding:7px;"><strong style="color:var(--blue);">P</strong> ${mP}g</div>
-              <div class="card" style="padding:7px;"><strong style="color:var(--emerald);">C</strong> ${mC}g</div>
-              <div class="card" style="padding:7px;"><strong style="color:var(--amber);">F</strong> ${mF}g</div>
-            </div>
-          </div>`;
-        }).join('');
-      }
-
-      function renderSessionVolume() {
-        let grand = 0;
-        state.session.forEach((row) => {
-          const ex = EXERCISES.find((e) => e.id === row.id);
-          if (!ex) return;
-          const setsCount = Math.max(1, (row.setsDone || []).filter(Boolean).length || 3);
-          const vol = setsCount * (Number(row.reps) || 10) * (Number(row.weight) || 0);
-          grand += vol;
-        });
-        if (el('session-total-vol')) el('session-total-vol').textContent = fmt(grand);
+        const wrap = document.getElementById("pantryList");
+        wrap.innerHTML = state.pantry
+          .map(
+            (item, idx) =>
+              `<button type="button" class="pill" data-action="removePantry" data-index="${idx}">${escapeHtml(item)}</button>`
+          )
+          .join("");
       }
 
       function renderWorkouts() {
-        const activeSplit = state.workoutFilter.split || 'all';
-        document.querySelectorAll('.split-filter-btn').forEach((b) => {
-          const active = b.dataset.splitFilter === activeSplit;
-          b.classList.toggle('btn-primary', active);
+        document.querySelectorAll("#splitPresetRow button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.split === state.activeSplit);
+        });
+        document.querySelectorAll("#splitFilterRow button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.filter === state.filterSplit);
         });
 
-        const q = (el('filter-search')?.value || '').trim().toLowerCase();
-        const filtered = EXERCISES.filter((ex) => {
-          if (state.workoutFilter.muscle !== 'All' && ex.muscle !== state.workoutFilter.muscle) return false;
-          if (state.workoutFilter.equip !== 'All' && ex.equip !== state.workoutFilter.equip) return false;
-          if (activeSplit !== 'all' && !(ex.splits || []).includes(activeSplit)) return false;
-          if (state.workoutFilter.pfOnly && !ex.pf) return false;
-          if (q && !ex.name.toLowerCase().includes(q) && !ex.muscle.toLowerCase().includes(q)) return false;
-          return true;
-        });
-
-        if (el('catalog-count')) el('catalog-count').textContent = String(filtered.length);
-        const cat = el('exercise-catalog');
-        if (cat) {
-          cat.innerHTML = filtered.map((ex) => {
-            const mem = state.exerciseMemory[ex.id];
-            const badges = (ex.splits || []).map((sp) => `<span class="pill" style="padding:2px 7px;font-size:10px;">${esc(sp)}</span>`).join('');
-            return `<div class="subtle-box" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div style="min-width:0;">
-                <div style="font-weight:800;font-size:13px;">${esc(ex.name)}</div>
-                <div class="muted" style="font-size:11px;">${ex.muscle} · ${ex.equip} · ${ex.sets}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${badges}</div>
-                ${mem ? `<div style="font-size:11px;color:#a5b4fc;margin-top:4px;">PR ${mem.weight} x ${mem.reps}</div>` : ''}
-              </div>
-              <button type="button" class="btn btn-sm btn-primary" data-action="pin-ex" data-id="${ex.id}">Pin</button>
-            </div>`;
-          }).join('');
-        }
-
-        const sess = el('session-list');
-        if (sess) {
-          if (!state.session.length) {
-            sess.innerHTML = '<div class="muted" style="font-size:13px;">No exercises pinned</div>';
-          } else {
-            sess.innerHTML = state.session.map((row, idx) => {
-              const ex = EXERCISES.find((e) => e.id === row.id);
-              if (!ex) return '';
-              const mem = state.exerciseMemory[ex.id];
-              const w = row.weight ?? mem?.weight ?? 0;
-              const r = row.reps ?? mem?.reps ?? 10;
-              return `<div class="subtle-box" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-                <div>
-                  <div style="font-weight:800;font-size:13px;">${esc(ex.name)}</div>
-                  <div class="muted" style="font-size:11px;">${mem ? `Last ${mem.weight} x ${mem.reps}` : ex.sets}</div>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
-                  <input type="number" data-sess-w="${idx}" value="${w}" placeholder="Wt" class="field-input field-sm" style="width:72px;" />
-                  <input type="number" data-sess-r="${idx}" value="${r}" placeholder="Reps" class="field-input field-sm" style="width:64px;" />
-                  <input type="number" step="0.5" min="1" max="10" data-sess-rpe="${idx}" value="${row.rpe ?? 8}" placeholder="RPE" class="field-input field-sm" style="width:60px;" />
-                  ${[0, 1, 2].map((si) => `<button type="button" class="btn btn-sm ${row.setsDone?.[si] ? 'btn-emerald' : ''}" data-action="sess-set" data-idx="${idx}" data-set="${si}">${si + 1}</button>`).join('')}
-                  <button type="button" class="btn btn-sm btn-danger" data-action="sess-rm" data-idx="${idx}">Remove</button>
-                </div>
-              </div>`;
-            }).join('');
-          }
-        }
-        renderSessionVolume();
+        const items = state.workouts.filter((ex) => state.filterSplit === "All" || ex.split === state.filterSplit);
+        document.getElementById("exerciseList").innerHTML = items
+          .map(
+            (ex) => `
+          <div class="exercise-card">
+            <div class="card-header">
+              <strong>${escapeHtml(ex.name)}</strong>
+              <span class="pill">${ex.split}</span>
+            </div>
+            <div class="muted">PR: ${ex.pr} lb</div>
+            <div class="exercise-controls">
+              <input type="number" min="0" value="${ex.weight}" data-ex="${ex.id}" data-field="weight" aria-label="Weight" />
+              <input type="number" min="0" value="${ex.reps}" data-ex="${ex.id}" data-field="reps" aria-label="Reps" />
+              <input type="number" min="0" value="${ex.sets}" data-ex="${ex.id}" data-field="sets" aria-label="Sets" />
+              <button type="button" class="primary" data-action="saveSet" data-ex="${ex.id}">Log</button>
+            </div>
+          </div>`
+          )
+          .join("");
       }
 
-      function renderHistoryModal() {
-        const h = state.history;
-        const last7 = h.slice(-7);
-        const avgCal = last7.length ? Math.round(last7.reduce((a, b) => a + (b.cal || 0), 0) / last7.length) : 0;
-        const avgP = last7.length ? Math.round(last7.reduce((a, b) => a + (b.p || 0), 0) / last7.length) : 0;
-        const deltaW = last7.length >= 2 ? (last7[last7.length - 1].weight - last7[0].weight).toFixed(1) : '0.0';
-        if (el('history-rollup')) {
-          el('history-rollup').innerHTML = `
-            <div class="subtle-box"><div class="muted" style="font-size:11px;">7d Kcal</div><strong style="font-size:16px;">${fmt(avgCal)}</strong></div>
-            <div class="subtle-box"><div class="muted" style="font-size:11px;">7d Protein</div><strong style="font-size:16px;">${avgP}g</strong></div>
-            <div class="subtle-box"><div class="muted" style="font-size:11px;">7d Delta</div><strong style="font-size:16px;">${deltaW}</strong></div>
-            <div class="subtle-box"><div class="muted" style="font-size:11px;">Entries</div><strong style="font-size:16px;">${h.length}</strong></div>
-          `;
-        }
-        const svg = el('history-svg');
-        if (svg) {
-          if (h.length < 2) {
-            svg.innerHTML = '<text x="210" y="65" text-anchor="middle" fill="#94a3b8" font-size="13">Add 2+ entries for trend</text>';
-          } else {
-            const pts = h.slice(-14).map((x) => Number(x.weight) || 0);
-            const min = Math.min(...pts) - 1;
-            const max = Math.max(...pts) + 1;
-            const coords = pts.map((v, i) => {
-              const x = (i / (pts.length - 1)) * 390 + 15;
-              const y = 104 - ((v - min) / Math.max(0.1, max - min)) * 84;
-              return `${x.toFixed(1)},${y.toFixed(1)}`;
-            }).join(' ');
-            svg.innerHTML = `<polyline fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />`;
-          }
-        }
-        if (el('history-list')) {
-          el('history-list').innerHTML = h.slice().reverse().map((row) =>
-            `<div class="subtle-box" style="display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;"><span>${esc(row.date)} · ${row.weight}</span><span>${fmt(row.cal)} kcal · P${row.p}</span></div>`
-          ).join('') || '<div class="muted" style="font-size:12px;">No logs</div>';
-        }
+      function renderHistory() {
+        const wrap = document.getElementById("historyList");
+        wrap.innerHTML = state.history
+          .map((h) => `<div class="row-item"><span>${escapeHtml(h.date)}</span><span class="muted">${h.calories} kcal</span></div>`)
+          .join("");
       }
 
-      function recalculate() {
-        try {
-          syncControls();
-          const { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg } = getMetricInputs();
-          const heightM = heightCm / 100;
-          const bmr = Math.max(0, (10 * weightKg) + (6.25 * heightCm) - (5 * age) + (state.sex === 'male' ? 5 : -161));
-          const tdee = bmr * state.activity;
-          const dayMod = state.dayType === 'training' ? 150 : -150;
-          const targetCalories = Math.max(1200, Math.round(tdee + GOAL_OFFSETS[state.goal] + dayMod));
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      }
 
-          if (el('out-bmr')) el('out-bmr').textContent = fmt(bmr);
-          if (el('out-tdee')) el('out-tdee').textContent = fmt(tdee);
-          if (el('out-target-cal')) el('out-target-cal').textContent = fmt(targetCalories);
-          if (el('donut-cal-total')) el('donut-cal-total').textContent = fmt(targetCalories);
-          if (el('badge-goal')) el('badge-goal').textContent = `${GOAL_LABELS[state.goal]} · ${state.dayType === 'training' ? 'Train' : 'Rest'}`;
-          if (el('table-goal-label')) el('table-goal-label').textContent = GOAL_LABELS[state.goal];
+      function normalizeElement(target) {
+        if (!target) return null;
+        if (target instanceof Element) return target;
+        return target.parentElement || null;
+      }
 
-          const bmi = heightM > 0 ? weightKg / (heightM * heightM) : 0;
-          if (el('out-bmi')) el('out-bmi').textContent = bmi ? bmi.toFixed(1) : '—';
-          if (el('out-bmi-badge')) el('out-bmi-badge').textContent = bmi < 18.5 ? 'Low' : bmi < 25 ? 'Normal' : bmi < 30 ? 'High' : 'Elevated';
-          if (heightM > 0 && el('out-ideal-weight')) {
-            const minK = 18.5 * heightM * heightM;
-            const maxK = 24.9 * heightM * heightM;
-            el('out-ideal-weight').textContent = state.unit === 'metric'
-              ? `${minK.toFixed(0)}-${maxK.toFixed(0)} kg`
-              : `${Math.round(minK / 0.45359237)}-${Math.round(maxK / 0.45359237)} lb`;
-          }
+      function normalizeState(raw) {
+        const base = defaultState();
+        if (!raw || typeof raw !== "object") return base;
+        const merged = Object.assign(base, raw);
+        merged.targets = Object.assign(base.targets, raw.targets && typeof raw.targets === "object" ? raw.targets : {});
+        merged.foods = Array.isArray(raw.foods) ? raw.foods : [];
+        merged.pantry = Array.isArray(raw.pantry) ? raw.pantry : base.pantry.slice();
+        merged.history = Array.isArray(raw.history) ? raw.history : base.history.slice();
+        if (!Array.isArray(raw.workouts) || raw.workouts.length !== CATALOG.length) {
+          merged.workouts = base.workouts;
+        }
+        return merged;
+      }
 
-          let bf = null;
-          if (state.sex === 'male' && waistCm > neckCm) {
-            bf = 495 / (1.0324 - 0.19077 * Math.log10(waistCm - neckCm) + 0.15456 * Math.log10(heightCm)) - 450;
-          } else if (state.sex === 'female' && (waistCm + hipCm) > neckCm) {
-            bf = 495 / (1.29579 - 0.35004 * Math.log10(waistCm + hipCm - neckCm) + 0.221 * Math.log10(heightCm)) - 450;
-          }
-          if (bf && isFinite(bf) && bf > 2 && bf < 70) {
-            if (el('out-bf')) el('out-bf').textContent = bf.toFixed(1);
-            const leanKg = weightKg * (1 - bf / 100);
-            if (el('out-lean-mass')) el('out-lean-mass').textContent = state.unit === 'metric' ? `${leanKg.toFixed(1)} kg` : `${(leanKg / 0.45359237).toFixed(1)} lb`;
-          } else if (el('out-bf')) {
-            el('out-bf').textContent = '—';
-          }
+      state = normalizeState(state);
 
-          const pPct = state.macros.protein;
-          const cPct = state.macros.carbs;
-          const fPct = state.macros.fats;
-          const pG = Math.round((targetCalories * pPct / 100) / 4);
-          const cG = Math.round((targetCalories * cPct / 100) / 4);
-          const fG = Math.round((targetCalories * fPct / 100) / 9);
-          const fibG = Math.round((targetCalories / 1000) * 14);
-
-          if (el('out-protein-g')) el('out-protein-g').textContent = `${pG}g`;
-          if (el('out-protein-meta')) el('out-protein-meta').textContent = `${pPct}%`;
-          if (el('out-carbs-g')) el('out-carbs-g').textContent = `${cG}g`;
-          if (el('out-carbs-meta')) el('out-carbs-meta').textContent = `${cPct}%`;
-          if (el('out-fats-g')) el('out-fats-g').textContent = `${fG}g`;
-          if (el('out-fats-meta')) el('out-fats-meta').textContent = `${fPct}%`;
-          if (el('slider-protein')) el('slider-protein').value = pPct;
-          if (el('slider-carbs')) el('slider-carbs').value = cPct;
-          if (el('slider-fats')) el('slider-fats').value = fPct;
-          updateDonut(pPct, cPct, fPct);
-
-          if (el('out-protein-ratio')) {
-            el('out-protein-ratio').textContent = state.unit === 'metric'
-              ? `${(pG / weightKg).toFixed(2)} g/kg`
-              : `${(pG / (weightKg / 0.45359237)).toFixed(2)} g/lb`;
-          }
-          if (el('out-fiber')) el('out-fiber').textContent = `${fibG}g`;
-
-          const waterL = Math.max(1.5, weightKg * 0.035 + Math.max(0, (state.activity - 1.2) * 1.25));
-          const waterOz = waterL * 33.814;
-          if (el('out-water-main')) el('out-water-main').textContent = state.unit === 'metric' ? waterL.toFixed(1) : String(Math.round(waterOz));
-          if (el('out-water-unit')) el('out-water-unit').textContent = state.unit === 'metric' ? 'L' : 'oz';
-          if (el('out-water-cups')) el('out-water-cups').textContent = String(Math.round(waterOz / 8));
-          if (el('out-water-alt')) el('out-water-alt').textContent = state.unit === 'metric' ? `${Math.round(waterOz)} oz` : `${waterL.toFixed(1)} L`;
-
-          const diffKg = targetWeightKg - weightKg;
-          if (Math.abs(diffKg) < 0.1) {
-            if (el('timeline-direction-badge')) el('timeline-direction-badge').textContent = 'Target';
-            if (el('out-goal-date')) el('out-goal-date').textContent = 'Now';
-            if (el('out-goal-weeks')) el('out-goal-weeks').textContent = '0w';
-            if (el('out-goal-cal')) el('out-goal-cal').textContent = fmt(tdee);
-          } else {
-            const losing = diffKg < 0;
-            const weeks = Math.abs(diffKg) / Math.max(0.1, state.paceKg);
-            const dt = new Date();
-            dt.setDate(dt.getDate() + Math.round(weeks * 7));
-            if (el('timeline-direction-badge')) el('timeline-direction-badge').textContent = losing ? 'Cut' : 'Bulk';
-            if (el('out-goal-date')) el('out-goal-date').textContent = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-            if (el('out-goal-weeks')) el('out-goal-weeks').textContent = `${weeks.toFixed(1)}w`;
-            const delta = (Math.max(0.1, state.paceKg) * 7700) / 7;
-            if (el('out-goal-cal')) el('out-goal-cal').textContent = fmt(Math.max(1200, losing ? tdee - delta : tdee + delta));
-          }
-
-          if (el('comparison-tbody')) {
-            el('comparison-tbody').innerHTML = ACTIVITY_LEVELS.map((lvl) => {
-              const active = Math.abs(lvl.value - state.activity) < 0.001;
-              const rt = Math.max(1200, Math.round(bmr * lvl.value + GOAL_OFFSETS[state.goal] + dayMod));
-              return `<tr style="${active ? 'background:rgba(99,102,241,0.14);font-weight:700;' : ''}">
-                <td>${lvl.name}</td>
-                <td class="num-right">${fmt(bmr * lvl.value)}</td>
-                <td class="num-right"><strong>${fmt(rt)}</strong></td>
-                <td class="num-right" style="color:var(--blue);">${Math.round(rt * pPct / 400)}</td>
-                <td class="num-right" style="color:var(--emerald);">${Math.round(rt * cPct / 400)}</td>
-                <td class="num-right" style="color:var(--amber);">${Math.round(rt * fPct / 900)}</td>
-              </tr>`;
-            }).join('');
-          }
-
-          renderScratchpad(targetCalories, pG, cG, fG, fibG);
-          renderHydration(waterOz);
-          renderMealSplit(targetCalories, pG, cG, fG);
+      document.addEventListener("input", (e) => {
+        const el = normalizeElement(e.target);
+        if (el && el.id === "scratchpadInput") {
+          state.scratchpad = el.value;
           saveState();
-        } catch (err) {
-          showError(err.message || 'Calculation error');
         }
-      }
+      });
 
-      function applyProduct(prod) {
-        const mult = parseFloat(el('scan-multiplier')?.value) || 1;
-        lastScanned = prod;
-        el('scan-product-card')?.classList.remove('hidden');
-        if (el('scan-prod-name')) el('scan-prod-name').textContent = prod.name || 'Item';
-        if (el('scan-prod-meta')) el('scan-prod-meta').textContent = `${prod.brand || ''} ${prod.code || ''}`.trim();
-        if (el('scan-cal')) el('scan-cal').textContent = String(Math.round((prod.cal || 0) * mult));
-        if (el('scan-p')) el('scan-p').textContent = String(Math.round((prod.p || 0) * mult));
-        if (el('scan-c')) el('scan-c').textContent = String(Math.round((prod.c || 0) * mult));
-        if (el('scan-f')) el('scan-f').textContent = String(Math.round((prod.f || 0) * mult));
-        if (el('scan-fib')) el('scan-fib').textContent = String(Math.round((prod.fib || 0) * mult));
-      }
+      function handleInteraction(rawTarget) {
+        const el = normalizeElement(rawTarget);
+        if (!el || typeof el.closest !== "function") return;
 
-      async function lookupBarcode(code) {
-        const clean = String(code || '').replace(/\D/g, '');
-        if (!clean) return;
-        if (el('scanner-status')) el('scanner-status').textContent = `Looking up ${clean}`;
-        try {
-          const res = await fetch(`https://world.openfoodfacts.net/api/v2/product/${clean}.json`);
-          const data = await res.json();
-          if (data.status !== 1 || !data.product) {
-            if (el('scanner-status')) el('scanner-status').textContent = 'Not found';
+        const tabBtn = el.closest("[data-tab]");
+        if (tabBtn) {
+          setTab(tabBtn.dataset.tab);
+          return;
+        }
+
+        const modalBtn = el.closest("[data-modal]");
+        if (modalBtn) {
+          setModal(modalBtn.dataset.modal, true);
+          return;
+        }
+
+        const closeBtn = el.closest("[data-close-modal]");
+        if (closeBtn) {
+          setModal(closeBtn.dataset.closeModal, false);
+          return;
+        }
+
+        const backdrop = el.closest(".modal-backdrop");
+        if (backdrop && el === backdrop) {
+          setModal(backdrop.id, false);
+          return;
+        }
+
+        const splitBtn = el.closest("[data-split]");
+        if (splitBtn) {
+          state.activeSplit = splitBtn.dataset.split;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const filterBtn = el.closest("[data-filter]");
+        if (filterBtn) {
+          state.filterSplit = filterBtn.dataset.filter;
+          renderWorkouts();
+          return;
+        }
+
+        const actionBtn = el.closest("[data-action]");
+        if (!actionBtn) return;
+
+        const action = actionBtn.dataset.action;
+        if (action === "addWater") {
+          state.water += Math.max(0, Number(document.getElementById("waterInput").value) || 0);
+        } else if (action === "addSodium") {
+          state.sodium += Math.max(0, Number(document.getElementById("sodiumInput").value) || 0);
+        } else if (action === "addPotassium") {
+          state.potassium += Math.max(0, Number(document.getElementById("potassiumInput").value) || 0);
+        } else if (action === "addMagnesium") {
+          state.magnesium += Math.max(0, Number(document.getElementById("magnesiumInput").value) || 0);
+        } else if (action === "clearScratchpad") {
+          state.scratchpad = "";
+        } else if (action === "addFood") {
+          const nameInput = document.getElementById("foodNameInput");
+          const name = nameInput.value.trim();
+          if (!name) {
+            nameInput.focus();
             return;
           }
-          const n = data.product.nutriments || {};
-          applyProduct({
-            code: clean,
-            name: data.product.product_name || 'Item',
-            brand: data.product.brands || '',
-            cal: n['energy-kcal_serving'] ?? n['energy-kcal_100g'] ?? 0,
-            p: n.proteins_serving ?? n.proteins_100g ?? 0,
-            c: n.carbohydrates_serving ?? n.carbohydrates_100g ?? 0,
-            f: n.fat_serving ?? n.fat_100g ?? 0,
-            fib: n.fiber_serving ?? n.fiber_100g ?? 0
+          state.foods.push({
+            name,
+            cal: Math.max(0, Number(document.getElementById("foodCalInput").value) || 0),
+            pro: Math.max(0, Number(document.getElementById("foodProInput").value) || 0),
+            carb: Math.max(0, Number(document.getElementById("foodCarbInput").value) || 0),
+            fat: Math.max(0, Number(document.getElementById("foodFatInput").value) || 0),
+            meal: document.getElementById("foodMealSelect").value
           });
-          if (el('scanner-status')) el('scanner-status').textContent = 'Loaded';
-        } catch (_) {
-          if (el('scanner-status')) el('scanner-status').textContent = 'Network unavailable';
+          nameInput.value = "";
+        } else if (action === "deleteFood") {
+          state.foods.splice(Number(actionBtn.dataset.index), 1);
+        } else if (action === "saveTargets") {
+          state.targets = {
+            calories: Math.max(500, Number(document.getElementById("targetCalInput").value) || 2750),
+            protein: Math.max(20, Number(document.getElementById("targetProInput").value) || 145),
+            water: Math.max(500, Number(document.getElementById("targetWaterInput").value) || 3000)
+          };
+        } else if (action === "addPantry") {
+          const val = document.getElementById("pantryInput").value.trim();
+          if (val) {
+            state.pantry.push(val);
+            document.getElementById("pantryInput").value = "";
+          }
+        } else if (action === "removePantry") {
+          state.pantry.splice(Number(actionBtn.dataset.index), 1);
+        } else if (action === "saveSet") {
+          const exId = actionBtn.dataset.ex;
+          const card = actionBtn.closest(".exercise-card");
+          const ex = state.workouts.find((w) => w.id === exId);
+          if (ex && card) {
+            const inputs = card.querySelectorAll("input[data-field]");
+            inputs.forEach((inp) => {
+              ex[inp.dataset.field] = Math.max(0, Number(inp.value) || 0);
+            });
+            if (ex.weight > ex.pr) ex.pr = ex.weight;
+          }
+        } else if (action === "runScan") {
+          const q = document.getElementById("scanQueryInput").value.trim().toLowerCase();
+          const matches = SCAN_DB.filter((item) => item.code.includes(q) || item.name.toLowerCase().includes(q));
+          const list = matches.length ? matches : SCAN_DB;
+          document.getElementById("scanResults").innerHTML = list
+            .map(
+              (m) => `
+              <div class="row-item">
+                <span>${m.name} · ${m.cal} kcal · ${m.pro}g P</span>
+                <button type="button" class="primary" data-action="addScanItem" data-scan-idx="${SCAN_DB.indexOf(m)}">Add</button>
+              </div>`
+            )
+            .join("");
+          return;
+        } else if (action === "addScanItem") {
+          const item = SCAN_DB[Number(actionBtn.dataset.scanIdx)];
+          if (item) {
+            state.foods.push({ name: item.name, cal: item.cal, pro: item.pro, carb: item.carb, fat: item.fat, meal: "Snack" });
+            setModal("scannerModal", false);
+          }
+        } else if (action === "exportJson") {
+          document.getElementById("backupTextarea").value = JSON.stringify(state, null, 2);
+          return;
+        } else if (action === "importJson") {
+          try {
+            const parsed = JSON.parse(document.getElementById("backupTextarea").value);
+            if (parsed && Array.isArray(parsed.workouts)) {
+              state = normalizeState(parsed);
+              saveState();
+              renderAll();
+              renderHistory();
+            }
+          } catch (_) {
+            showError("Invalid JSON backup");
+          }
+          return;
+        } else if (action === "saveSnapshot") {
+          const t = totals();
+          state.history.push({ date: new Date().toISOString().slice(0, 10), calories: t.calories });
+          renderHistory();
+        } else if (action === "resetDay") {
+          state.water = 0;
+          state.sodium = 0;
+          state.potassium = 0;
+          state.magnesium = 0;
+          state.foods = [];
+        } else {
+          return;
         }
+
+        saveState();
+        renderAll();
       }
 
-      async function searchFoodName(query) {
-        const q = String(query || '').trim();
-        if (!q) return;
-        if (el('scanner-status')) el('scanner-status').textContent = `Searching ${q}`;
-        try {
-          const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=6`);
-          const data = await res.json();
-          const list = el('search-results-list');
-          const prods = Array.isArray(data.products) ? data.products : [];
-          if (!list) return;
-          list._items = prods.map((p) => {
-            const nut = p.nutriments || {};
-            return {
-              code: p.code || '',
-              name: p.product_name || 'Item',
-              brand: p.brands || '',
-              cal: nut['energy-kcal_100g'] || 0,
-              p: nut.proteins_100g || 0,
-              c: nut.carbohydrates_100g || 0,
-              f: nut.fat_100g || 0,
-              fib: nut.fiber_100g || 0
-            };
+      document.addEventListener("click", (e) => handleInteraction(e.target));
+
+      function bindDirectStaticControls() {
+        document.querySelectorAll("[data-tab], [data-modal], [data-close-modal], [data-split], [data-filter], [data-action]").forEach((el) => {
+          if (el.dataset.mpBound === "1") return;
+          el.dataset.mpBound = "1";
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            handleInteraction(el);
           });
-          list.innerHTML = list._items.map((item, i) =>
-            `<button type="button" class="btn btn-sm" style="justify-content:space-between;width:100%;" data-action="pick-prod" data-idx="${i}"><span>${esc(item.name)}</span><span>${Math.round(item.cal)} kcal</span></button>`
-          ).join('');
-          if (el('scanner-status')) el('scanner-status').textContent = `${prods.length} results`;
-        } catch (_) {
-          if (el('scanner-status')) el('scanner-status').textContent = 'Search failed';
-        }
+        });
       }
 
-      function stopCamera() {
-        scanPaused = false;
-        if (scanLoopId) cancelAnimationFrame(scanLoopId);
-        scanLoopId = null;
-        if (scanStream) {
-          scanStream.getTracks().forEach((t) => t.stop());
-          scanStream = null;
-        }
-        el('scanner-video')?.classList.add('hidden');
-      }
-
-      async function startCamera() {
-        stopCamera();
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No camera');
-          scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          const video = el('scanner-video');
-          if (!video) return;
-          video.srcObject = scanStream;
-          video.classList.remove('hidden');
-          await video.play();
-          const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector() : null;
-          const tick = async () => {
-            if (!scanStream || scanPaused) return;
-            try {
-              if (detector) {
-                const codes = await detector.detect(video);
-                if (codes && codes[0]?.rawValue) {
-                  scanPaused = true;
-                  lookupBarcode(codes[0].rawValue);
-                  return;
-                }
-           
+      document.addEventListener("DOMContentLoaded", () => {
+        renderAll();
+        bindDirectStaticControls();
+      });
+      renderAll();
+      bindDirectStaticControls();
+    })();
+  </script>
+</body>
+</html>
