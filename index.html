@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020617" />
   <title>MacroPulse — Fitness &amp; Nutrition Calculator</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- ZXing-JS UMD Fallback for Barcode Scanning -->
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- ZXing-JS UMD fallback for barcode scanning on browsers without BarcodeDetector -->
-  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -19,21 +20,107 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-        },
-      },
+          }
+        }
+      }
     };
   </script>
   <style>
+    /* Dual-theme tokens: Editorial Light Mode vs Obsidian Dark Mode */
+    :root {
+      --bg-canvas: #f8f7f4;
+      --bg-surface: #ffffff;
+      --text-primary: #18181b;
+      --text-muted: #57534e;
+      --border-subtle: #e5e2dc;
+      --accent-primary: #4f46e5;
+    }
+    html.dark {
+      --bg-canvas: #020617;
+      --bg-surface: #0f172a;
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-subtle: #1e293b;
+      --accent-primary: #6366f1;
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
     }
     html, body {
-      overflow-x: hidden;
-      max-width: 100vw;
+      margin: 0;
+      padding: 0;
       width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Editorial Light Mode styling */
+    html:not(.dark) {
+      color-scheme: light;
+    }
+    html:not(.dark) body {
+      background-image:
+        radial-gradient(circle at top right, rgba(79, 70, 229, 0.06), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.05), transparent 45%);
+    }
+    html:not(.dark) .ed-card {
+      background-color: #ffffff;
+      border-color: #e5e2dc;
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px -12px rgba(24, 24, 27, 0.08);
+    }
+    html:not(.dark) .ed-header-accent {
+      border-left: 3px solid #4f46e5;
+      padding-left: 0.65rem;
+    }
+    html:not(.dark) input:not([type="checkbox"]):not([type="range"]),
+    html:not(.dark) select,
+    html:not(.dark) textarea {
+      background-color: #faf9f6;
+      color: #18181b;
+      border-color: #dcd7ce;
+    }
+
+    /* Obsidian Dark Mode styling */
+    html.dark {
+      color-scheme: dark;
+    }
+    html.dark body {
+      background-color: #020617;
+      color: #f1f5f9;
+    }
+    html.dark .ed-card {
+      background-color: #0f172a;
+      border-color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    html.dark input:not([type="checkbox"]):not([type="range"]),
+    html.dark select,
+    html.dark textarea {
+      background-color: #1e293b;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+    html.dark option {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* Hide spin buttons on number inputs */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Custom range sliders */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -52,11 +139,7 @@
       border-radius: 9999px;
       margin-top: -0.35rem;
       border: 2px solid #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-      transition: transform 0.15s ease;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.12);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
     }
     input[type="range"].slider-protein::-webkit-slider-runnable-track { background: rgba(59, 130, 246, 0.3); }
     input[type="range"].slider-protein::-webkit-slider-thumb { background: #3b82f6; }
@@ -65,81 +148,87 @@
     input[type="range"].slider-fats::-webkit-slider-runnable-track { background: rgba(245, 158, 11, 0.3); }
     input[type="range"].slider-fats::-webkit-slider-thumb { background: #f59e0b; }
 
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
+    /* Action-specific animations */
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
     }
-    input[type="number"] {
-      -moz-appearance: textfield;
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
     }
+    @keyframes modalSpringIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes staggerUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
+    }
+
+    .tab-panel.anim-right:not(.hidden) { animation: slideFromRight 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    .tab-panel.anim-left:not(.hidden)  { animation: slideFromLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    .modal-panel { animation: modalSpringIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .stagger-item { animation: staggerUp 0.22s ease-out both; }
+    .pulse-success { animation: pulseGlow 0.9s ease-out 2; }
 
     .donut-segment {
       transition: stroke-dasharray 0.35s ease, stroke-dashoffset 0.35s ease;
     }
 
-    @keyframes tabFadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .tab-panel:not(.hidden) {
-      animation: tabFadeIn 0.2s ease-out;
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen w-full overflow-x-hidden">
-
-  <!-- Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md w-full">
-    <div class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+<body class="min-h-screen w-full overflow-x-hidden antialiased">
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-[#e5e2dc] dark:border-slate-800/90 bg-[#f8f7f4]/90 dark:bg-slate-950/90 backdrop-blur-md w-full">
+    <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
         </div>
         <div class="min-w-0">
           <span class="font-extrabold text-base sm:text-lg tracking-tight block truncate">MacroPulse</span>
-          <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 leading-none hidden sm:block">Fitness &amp; Nutrition Calculator</p>
+          <p class="text-[11px] text-stone-500 dark:text-slate-400 leading-none hidden sm:block">Fitness &amp; Hypertrophy Suite</p>
         </div>
       </div>
 
+      <!-- Header Actions -->
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <button id="btn-open-scanner" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M11 8v8M14 8v8M17 8v8" />
-          </svg>
-          <span>Scan Barcode</span>
+        <button id="btn-open-scanner" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition-colors">
+          <span>Scan</span>
         </button>
-
-        <button id="btn-open-history" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
-          <span>History &amp; Backup</span>
+        <button id="btn-open-history" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#e5e2dc] dark:border-slate-800 text-zinc-800 dark:text-slate-200 text-xs font-semibold hover:border-indigo-400 transition-colors">
+          History
         </button>
-
-        <button id="btn-open-formulas" type="button" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
-          <span>Formulas</span>
+        <button id="btn-open-formulas" type="button" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#e5e2dc] dark:border-slate-800 text-zinc-800 dark:text-slate-200 text-xs font-semibold hover:border-indigo-400 transition-colors">
+          Formulas
         </button>
-
-        <button id="btn-copy" type="button" title="Copy Summary" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors">
-          <span>Copy</span>
+        <button id="btn-copy" type="button" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors">
+          Copy
         </button>
-
-        <button id="btn-reset" type="button" title="Reset Defaults" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors">
+        <button id="btn-reset" type="button" title="Reset Defaults" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-[#e5e2dc] dark:border-slate-800 text-stone-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
-
-        <div class="inline-flex p-0.5 sm:p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" role="group" aria-label="Unit System">
-          <button id="btn-metric" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">
-            Metric
-          </button>
-          <button id="btn-imperial" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            Imperial
-          </button>
+        <div class="inline-flex p-0.5 sm:p-1 rounded-xl bg-white dark:bg-slate-900 border border-[#e5e2dc] dark:border-slate-800">
+          <button id="btn-metric" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Metric</button>
+          <button id="btn-imperial" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-stone-600 dark:text-slate-400">Imperial</button>
         </div>
-
-        <button id="btn-theme" type="button" aria-label="Toggle dark mode" class="p-2 sm:p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+        <button id="btn-theme" type="button" aria-label="Toggle dark mode" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-[#e5e2dc] dark:border-slate-800 text-zinc-700 dark:text-slate-300 hover:border-indigo-400 transition-colors">
           <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
@@ -151,235 +240,202 @@
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 overflow-x-hidden">
-    <!-- 5-Tab Responsive Pill Navigation -->
-    <div class="mb-5 w-full">
-      <nav aria-label="Calculator sections" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm w-full">
-        <button type="button" data-tab="overview" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm text-center truncate">
-          1. Overview
-        </button>
-        <button type="button" data-tab="macros" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
-          2. Macros
-        </button>
-        <button type="button" data-tab="timeline" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
-          3. Timeline
-        </button>
-        <button type="button" data-tab="meals" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
-          4. Meal Split
-        </button>
-        <button type="button" data-tab="workouts" class="tab-btn col-span-2 sm:col-span-1 min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
-          5. Workouts
-        </button>
-      </nav>
-    </div>
+  <main class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 overflow-x-hidden">
+    <!-- 5-Tab Navigation -->
+    <nav aria-label="Calculator sections" class="ed-card mb-5 grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 p-1.5 rounded-2xl border w-full">
+      <button type="button" data-tab="overview" class="tab-btn px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm truncate">1. Overview</button>
+      <button type="button" data-tab="macros" class="tab-btn px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 truncate">2. Macros</button>
+      <button type="button" data-tab="timeline" class="tab-btn px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 truncate">3. Timeline</button>
+      <button type="button" data-tab="meals" class="tab-btn px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 truncate">4. Meal Split</button>
+      <button type="button" data-tab="workouts" class="tab-btn col-span-2 sm:col-span-1 px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 truncate">5. Workouts</button>
+    </nav>
 
     <!-- TAB 1: OVERVIEW -->
-    <div id="tab-overview" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start w-full">
+    <div id="tab-overview" class="tab-panel anim-right grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start w-full">
       <section class="lg:col-span-5 space-y-4 sm:space-y-5 min-w-0 w-full">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm w-full min-w-0">
+        <!-- Profile Card -->
+        <div class="ed-card rounded-2xl border p-4 sm:p-5 w-full min-w-0">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Your Profile</h2>
-            <span id="unit-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">cm / kg</span>
+            <h2 class="ed-header-accent text-base font-bold">Your Profile</h2>
+            <span id="unit-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">cm / kg</span>
           </div>
 
           <div class="mb-4">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Biological Sex</label>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-2">Biological Sex</label>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-male" class="py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all">Male</button>
-              <button type="button" id="btn-female" class="py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all">Female</button>
+              <button type="button" id="btn-male" class="py-2 px-3 rounded-xl border text-sm font-semibold border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Male</button>
+              <button type="button" id="btn-female" class="py-2 px-3 rounded-xl border text-sm font-semibold border-[#e5e2dc] dark:border-slate-700 text-stone-600 dark:text-slate-400">Female</button>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3 mb-4">
             <div>
-              <label for="input-age" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Age (yrs)</label>
-              <input id="input-age" type="number" min="15" max="100" value="28" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-age" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Age (yrs)</label>
+              <input id="input-age" type="number" min="15" max="100" value="28" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
             <div>
-              <label for="input-weight" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Weight (<span class="weight-unit">kg</span>)</label>
-              <input id="input-weight" type="number" min="20" max="500" step="0.1" value="78" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-weight" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Weight (<span class="weight-unit">kg</span>)</label>
+              <input id="input-weight" type="number" min="20" max="500" step="0.1" value="78" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
           </div>
 
           <div id="height-metric-group" class="mb-4">
-            <label for="input-height-cm" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Height (cm)</label>
-            <input id="input-height-cm" type="number" min="100" max="250" step="0.5" value="178" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="input-height-cm" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Height (cm)</label>
+            <input id="input-height-cm" type="number" min="100" max="250" step="0.5" value="178" class="w-full px-3 py-2 rounded-xl border font-semibold" />
           </div>
 
           <div id="height-imperial-group" class="grid grid-cols-2 gap-3 mb-4 hidden">
             <div>
-              <label for="input-height-ft" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Height (ft)</label>
-              <input id="input-height-ft" type="number" min="3" max="8" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-height-ft" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Height (ft)</label>
+              <input id="input-height-ft" type="number" min="3" max="8" value="5" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
             <div>
-              <label for="input-height-in" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Height (in)</label>
-              <input id="input-height-in" type="number" min="0" max="11.9" step="0.5" value="10" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-height-in" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Height (in)</label>
+              <input id="input-height-in" type="number" min="0" max="11.9" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
           </div>
 
           <div class="mb-4">
-            <label for="input-activity" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Activity Level</label>
-            <select id="input-activity" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <label for="input-activity" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Activity Level</label>
+            <select id="input-activity" class="w-full px-3 py-2 rounded-xl border text-sm font-semibold">
               <option value="1.2">Sedentary (Little or no exercise)</option>
               <option value="1.375">Lightly Active (1–3 days/week)</option>
               <option value="1.55" selected>Moderately Active (3–5 days/week)</option>
               <option value="1.725">Very Active (6–7 days/week)</option>
-              <option value="1.9">Extra Active (Hard daily training / physical job)</option>
+              <option value="1.9">Extra Active (Hard daily training)</option>
             </select>
           </div>
 
           <div class="mb-4">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Goal</label>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-2">Goal</label>
             <div class="grid grid-cols-3 gap-2">
-              <button type="button" data-goal="cut" class="goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center"><div>Cut</div><div class="text-[10px] opacity-75">-500 kcal</div></button>
-              <button type="button" data-goal="maintain" class="goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center"><div>Maintain</div><div class="text-[10px] opacity-75">TDEE</div></button>
-              <button type="button" data-goal="bulk" class="goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center"><div>Bulk</div><div class="text-[10px] opacity-75">+300 kcal</div></button>
+              <button type="button" data-goal="cut" class="goal-btn py-2 px-2 rounded-xl border text-xs font-semibold border-[#e5e2dc] dark:border-slate-700">Cut<div class="text-[10px] opacity-75">-500 kcal</div></button>
+              <button type="button" data-goal="maintain" class="goal-btn py-2 px-2 rounded-xl border text-xs font-semibold border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Maintain<div class="text-[10px] opacity-75">TDEE</div></button>
+              <button type="button" data-goal="bulk" class="goal-btn py-2 px-2 rounded-xl border text-xs font-semibold border-[#e5e2dc] dark:border-slate-700">Bulk<div class="text-[10px] opacity-75">+300 kcal</div></button>
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Day Type Modifier</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" data-day="rest" class="day-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all">Rest (-10%)</button>
-              <button type="button" data-day="standard" class="day-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all">Standard</button>
-              <button type="button" data-day="training" class="day-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all">Training (+10%)</button>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-2">Day Modifier</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-day-training" class="py-2 px-3 rounded-xl border text-xs font-semibold border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Training Day (+150 C)</button>
+              <button type="button" id="btn-day-rest" class="py-2 px-3 rounded-xl border text-xs font-semibold border-[#e5e2dc] dark:border-slate-700">Rest Day (-150 C)</button>
             </div>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-          <div class="flex items-center justify-between mb-1">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Body Fat % (U.S. Navy)</h2>
-            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Optional</span>
+        <!-- Navy Body Fat Inputs -->
+        <div class="ed-card rounded-2xl border p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="ed-header-accent text-base font-bold">Body Fat % (U.S. Navy)</h2>
+            <span class="text-[11px] text-stone-500 dark:text-slate-400">Optional</span>
           </div>
-          <div class="grid grid-cols-2 gap-3 mt-3">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="input-neck" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Neck (<span class="length-unit">cm</span>)</label>
-              <input id="input-neck" type="number" min="15" max="80" step="0.5" value="38" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-neck" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Neck (<span class="length-unit">cm</span>)</label>
+              <input id="input-neck" type="number" min="15" max="80" step="0.5" value="38" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
             <div>
-              <label for="input-waist" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Waist (<span class="length-unit">cm</span>)</label>
-              <input id="input-waist" type="number" min="40" max="200" step="0.5" value="84" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-waist" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Waist (<span class="length-unit">cm</span>)</label>
+              <input id="input-waist" type="number" min="40" max="200" step="0.5" value="84" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
             <div id="hip-group" class="col-span-2 hidden">
-              <label for="input-hip" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Hip (<span class="length-unit">cm</span>)</label>
-              <input id="input-hip" type="number" min="50" max="200" step="0.5" value="96" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label for="input-hip" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400 mb-1">Hip (<span class="length-unit">cm</span>)</label>
+              <input id="input-hip" type="number" min="50" max="200" step="0.5" value="96" class="w-full px-3 py-2 rounded-xl border font-semibold" />
             </div>
-          </div>
-        </div>
-
-        <!-- Daily Intake Scratchpad -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Daily Intake Scratchpad</h2>
-            <div class="flex items-center gap-3">
-              <button id="btn-scratch-scan" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Scan Barcode</button>
-              <button id="btn-clear-day" type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Clear Day</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label for="scratch-cal" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">+ kcal</label>
-              <input id="scratch-cal" type="number" min="0" placeholder="350" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
-            </div>
-            <div>
-              <label for="scratch-pro" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">+ Protein (g)</label>
-              <input id="scratch-pro" type="number" min="0" placeholder="35" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
-            </div>
-            <div>
-              <label for="scratch-water" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">+ Cups</label>
-              <input id="scratch-water" type="number" min="0" placeholder="2" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
-            </div>
-          </div>
-
-          <button id="btn-add-scratch" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors">Log to Today</button>
-
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1.5 text-xs">
-            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Calories</span><span id="scratch-cal-summary" class="font-bold">0 / 0 kcal</span></div>
-            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Protein</span><span id="scratch-pro-summary" class="font-bold text-blue-600 dark:text-blue-400">0 / 0g</span></div>
-            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Hydration</span><span id="scratch-water-summary" class="font-bold text-sky-600 dark:text-sky-400">0 / 0 cups</span></div>
           </div>
         </div>
       </section>
 
       <section class="lg:col-span-7 space-y-4 sm:space-y-5 min-w-0 w-full">
+        <!-- Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Target</span>
-              <span id="badge-goal" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Maintain</span>
+          <div class="ed-card rounded-2xl border p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">Daily Target</span>
+              <span id="badge-goal" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Maintain</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1.5">
               <span id="out-target-cal" class="text-3xl font-extrabold tracking-tight">—</span>
-              <span class="text-sm font-medium text-slate-500 dark:text-slate-400">kcal/day</span>
+              <span class="text-sm text-stone-500 dark:text-slate-400">kcal/day</span>
             </div>
-            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-              <span>BMR: <strong id="out-bmr">—</strong></span>
-              <span>TDEE: <strong id="out-tdee">—</strong></span>
-            </div>
-          </div>
-
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Body Mass Index</span>
-              <span id="out-bmi-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">—</span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-1.5">
-              <span id="out-bmi" class="text-3xl font-extrabold tracking-tight">—</span>
-              <span class="text-sm font-medium text-slate-500 dark:text-slate-400">kg/m²</span>
-            </div>
-            <div class="mt-3">
-              <div class="relative h-2.5 w-full rounded-full overflow-hidden flex">
-                <div class="w-[14%] bg-sky-400"></div>
-                <div class="w-[26%] bg-emerald-400"></div>
-                <div class="w-[20%] bg-amber-400"></div>
-                <div class="w-[40%] bg-rose-400"></div>
-                <div id="bmi-marker" class="absolute top-0 bottom-0 w-1 bg-slate-900 dark:bg-white transition-all duration-300" style="left: 38%"></div>
-              </div>
-              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
-                <span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span>
-              </div>
+            <div class="mt-3 pt-3 border-t border-[#e5e2dc] dark:border-slate-800 flex justify-between text-xs text-stone-500 dark:text-slate-400">
+              <span>BMR: <strong id="out-bmr" class="text-zinc-900 dark:text-white">—</strong></span>
+              <span>TDEE: <strong id="out-tdee" class="text-zinc-900 dark:text-white">—</strong></span>
             </div>
           </div>
 
-          <div class="sm:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="ed-card rounded-2xl border p-4 sm:p-5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Body Fat % (U.S. Navy)</span>
-              <span id="out-bf-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">—</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">BMI &amp; Body Fat</span>
+              <span id="out-bmi-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">—</span>
             </div>
-            <div class="mt-2 flex items-baseline gap-1.5">
-              <span id="out-bf" class="text-3xl font-extrabold tracking-tight">—</span>
-              <span class="text-sm font-medium text-slate-500 dark:text-slate-400">%</span>
+            <div class="mt-2 flex items-baseline gap-3">
+              <div><span id="out-bmi" class="text-3xl font-extrabold">—</span> <span class="text-xs text-stone-500 dark:text-slate-400">BMI</span></div>
+              <div><span id="out-bf" class="text-2xl font-extrabold">—</span> <span class="text-xs text-stone-500 dark:text-slate-400">% BF</span></div>
             </div>
-            <div class="mt-3 space-y-1.5">
-              <div class="flex justify-between text-xs text-slate-600 dark:text-slate-400">
-                <span>Lean Mass: <strong id="out-lean-mass">—</strong></span>
-                <span>Fat Mass: <strong id="out-fat-mass">—</strong></span>
-              </div>
-              <div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
-                <div id="bf-lean-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 85%"></div>
-                <div id="bf-fat-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 15%"></div>
-              </div>
-              <div class="text-xs text-slate-500 dark:text-slate-400 pt-1">
-                Healthy Ideal Weight Range: <strong id="out-ideal-weight">—</strong>
-              </div>
+            <div class="mt-3 pt-3 border-t border-[#e5e2dc] dark:border-slate-800 flex justify-between text-xs text-stone-500 dark:text-slate-400">
+              <span>Lean: <strong id="out-lean-mass" class="text-zinc-900 dark:text-white">—</strong></span>
+              <span>Ideal: <strong id="out-ideal-weight" class="text-zinc-900 dark:text-white">—</strong></span>
             </div>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm w-full min-w-0">
-          <div class="mb-3">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Activity Level Comparison</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              Side-by-side daily calories and macros using your current goal (<strong id="table-goal-label" class="text-indigo-600 dark:text-indigo-400">Maintain</strong>).
-            </p>
+        <!-- Full Daily Intake Scratchpad -->
+        <div class="ed-card rounded-2xl border p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="ed-header-accent text-base font-bold">Daily Intake Scratchpad</h2>
+              <p class="text-xs text-stone-500 dark:text-slate-400">Full macro tracking vs. active Training/Rest target.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-scratch-scan" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">+ Scan</button>
+              <button type="button" id="btn-scratch-clear" class="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-slate-800 text-xs font-semibold">Clear Day</button>
+            </div>
           </div>
+
+          <div class="grid grid-cols-5 gap-2">
+            <div>
+              <label for="scratch-cal" class="block text-[10px] font-bold uppercase text-stone-500 dark:text-slate-400 mb-1">Kcal</label>
+              <input id="scratch-cal" type="number" min="0" value="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold" />
+            </div>
+            <div>
+              <label for="scratch-p" class="block text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400 mb-1">Prot (g)</label>
+              <input id="scratch-p" type="number" min="0" value="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold" />
+            </div>
+            <div>
+              <label for="scratch-c" class="block text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 mb-1">Carb (g)</label>
+              <input id="scratch-c" type="number" min="0" value="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold" />
+            </div>
+            <div>
+              <label for="scratch-f" class="block text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 mb-1">Fat (g)</label>
+              <input id="scratch-f" type="number" min="0" value="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold" />
+            </div>
+            <div>
+              <label for="scratch-fib" class="block text-[10px] font-bold uppercase text-violet-600 dark:text-violet-400 mb-1">Fiber (g)</label>
+              <input id="scratch-fib" type="number" min="0" value="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold" />
+            </div>
+          </div>
+
+          <div id="scratch-bars" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Pantry / Custom Foods Library -->
+        <div class="ed-card rounded-2xl border p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="ed-header-accent text-base font-bold">Pantry &amp; Custom Foods</h2>
+            <input id="pantry-search" type="text" placeholder="Search saved foods..." class="px-3 py-1.5 rounded-xl border text-xs w-44 sm:w-56" />
+          </div>
+          <div id="pantry-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Activity Comparison Table -->
+        <div class="ed-card rounded-2xl border p-4 sm:p-5">
+          <h2 class="ed-header-accent text-base font-bold mb-3">Activity Comparison (<span id="table-goal-label">Maintain</span>)</h2>
           <div class="w-full overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr class="border-b border-[#e5e2dc] dark:border-slate-800 text-[10px] font-bold uppercase text-stone-500 dark:text-slate-400">
                   <th class="py-2 pr-2">Activity</th>
                   <th class="py-2 px-1.5 text-right">TDEE</th>
                   <th class="py-2 px-1.5 text-right">Target</th>
@@ -388,32 +444,25 @@
                   <th class="py-2 pl-1.5 text-right text-amber-600 dark:text-amber-400">F</th>
                 </tr>
               </thead>
-              <tbody id="comparison-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs sm:text-sm"></tbody>
+              <tbody id="comparison-tbody" class="divide-y divide-[#e5e2dc]/60 dark:divide-slate-800/70 text-xs sm:text-sm"></tbody>
             </table>
           </div>
         </div>
-
-        <button id="btn-copy-mobile" type="button" class="sm:hidden w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm shadow-sm">
-          <span>Copy Summary to Clipboard</span>
-        </button>
       </section>
     </div>
 
     <!-- TAB 2: MACROS -->
-    <div id="tab-macros" class="tab-panel hidden space-y-5">
+    <div id="tab-macros" class="tab-panel anim-right hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="lg:col-span-8 ed-card rounded-2xl border p-5 sm:p-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div>
-              <h2 class="text-lg font-bold">Exact Macronutrient Breakdown</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Choose a preset or drag sliders to customize your daily split.</p>
-            </div>
+            <h2 class="ed-header-accent text-lg font-bold">Macronutrient Breakdown</h2>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-preset="balanced" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Balanced</button>
-              <button type="button" data-preset="high-protein" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">High Protein</button>
-              <button type="button" data-preset="athletic" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">Athletic</button>
-              <button type="button" data-preset="low-carb" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">Low Carb</button>
-              <button type="button" data-preset="keto" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">Keto</button>
+              <button type="button" data-preset="high-protein" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">High Protein</button>
+              <button type="button" data-preset="athletic" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Athletic</button>
+              <button type="button" data-preset="low-carb" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Low Carb</button>
+              <button type="button" data-preset="keto" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Keto</button>
             </div>
           </div>
 
@@ -421,14 +470,14 @@
             <div class="md:col-span-5 flex flex-col items-center justify-center">
               <div class="relative w-48 h-48">
                 <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="14" class="text-slate-100 dark:text-slate-800"></circle>
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="14" class="text-stone-200 dark:text-slate-800"></circle>
                   <circle id="donut-protein" cx="50" cy="50" r="38" fill="none" stroke="#3b82f6" stroke-width="14" class="donut-segment"></circle>
                   <circle id="donut-carbs" cx="50" cy="50" r="38" fill="none" stroke="#10b981" stroke-width="14" class="donut-segment"></circle>
                   <circle id="donut-fats" cx="50" cy="50" r="38" fill="none" stroke="#f59e0b" stroke-width="14" class="donut-segment"></circle>
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                  <span id="donut-cal-total" class="text-2xl font-extrabold leading-tight">—</span>
-                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">kcal / day</span>
+                  <span id="donut-cal-total" class="text-2xl font-extrabold">—</span>
+                  <span class="text-[11px] uppercase text-stone-500 dark:text-slate-400">kcal / day</span>
                 </div>
               </div>
             </div>
@@ -437,21 +486,23 @@
               <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/20">
                 <div class="flex items-center justify-between mb-1.5">
                   <span class="text-sm font-bold">Protein</span>
-                  <div class="text-right"><span id="out-protein-g" class="text-lg font-extrabold text-blue-600 dark:text-blue-400">—</span><span id="out-protein-meta" class="text-xs text-slate-500 ml-1">—</span></div>
+                  <div><span id="out-protein-g" class="text-lg font-extrabold text-blue-700 dark:text-blue-400">—</span> <span id="out-protein-meta" class="text-xs text-stone-500 dark:text-slate-400"></span></div>
                 </div>
                 <input id="slider-protein" type="range" min="10" max="60" value="30" class="w-full slider-protein" />
               </div>
+
               <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20">
                 <div class="flex items-center justify-between mb-1.5">
                   <span class="text-sm font-bold">Carbohydrates</span>
-                  <div class="text-right"><span id="out-carbs-g" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">—</span><span id="out-carbs-meta" class="text-xs text-slate-500 ml-1">—</span></div>
+                  <div><span id="out-carbs-g" class="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">—</span> <span id="out-carbs-meta" class="text-xs text-stone-500 dark:text-slate-400"></span></div>
                 </div>
                 <input id="slider-carbs" type="range" min="5" max="70" value="40" class="w-full slider-carbs" />
               </div>
+
               <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20">
                 <div class="flex items-center justify-between mb-1.5">
                   <span class="text-sm font-bold">Fats</span>
-                  <div class="text-right"><span id="out-fats-g" class="text-lg font-extrabold text-amber-600 dark:text-amber-400">—</span><span id="out-fats-meta" class="text-xs text-slate-500 ml-1">—</span></div>
+                  <div><span id="out-fats-g" class="text-lg font-extrabold text-amber-700 dark:text-amber-400">—</span> <span id="out-fats-meta" class="text-xs text-stone-500 dark:text-slate-400"></span></div>
                 </div>
                 <input id="slider-fats" type="range" min="15" max="80" value="30" class="w-full slider-fats" />
               </div>
@@ -460,29 +511,25 @@
         </div>
 
         <div class="lg:col-span-4 space-y-5">
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-            <h3 class="text-sm font-bold">Nutrition Ratios</h3>
-            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-4 py-3 flex items-center justify-between">
-              <span class="text-xs text-slate-500">Protein Ratio</span>
+          <div class="ed-card rounded-2xl border p-5 space-y-3">
+            <h3 class="ed-header-accent text-sm font-bold">Nutrition Ratios</h3>
+            <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 px-4 py-3 flex justify-between">
+              <span class="text-xs text-stone-500 dark:text-slate-400">Protein Ratio</span>
               <span id="out-protein-ratio" class="text-sm font-extrabold text-blue-600 dark:text-blue-400">—</span>
             </div>
-            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-4 py-3 flex items-center justify-between">
-              <span class="text-xs text-slate-500">Daily Fiber Goal</span>
+            <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 px-4 py-3 flex justify-between">
+              <span class="text-xs text-stone-500 dark:text-slate-400">Daily Fiber Goal</span>
               <span id="out-fiber" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">—</span>
             </div>
           </div>
-
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Water Intake</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Hydration</span>
-            </div>
-            <div class="mt-3 flex items-baseline gap-1.5">
+          <div class="ed-card rounded-2xl border p-5">
+            <span class="text-xs font-semibold uppercase text-stone-500 dark:text-slate-400">Hydration</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
               <span id="out-water-main" class="text-4xl font-extrabold text-sky-600 dark:text-sky-400">—</span>
-              <span id="out-water-unit" class="text-sm text-slate-500">L/day</span>
+              <span id="out-water-unit" class="text-sm text-stone-500 dark:text-slate-400">L/day</span>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-              <span>~<strong id="out-water-cups" class="text-slate-900 dark:text-white">—</strong> cups</span>
+            <div class="mt-3 pt-3 border-t border-[#e5e2dc] dark:border-slate-800 flex justify-between text-xs text-stone-500 dark:text-slate-400">
+              <span>~<strong id="out-water-cups">—</strong> cups</span>
               <span id="out-water-alt">—</span>
             </div>
           </div>
@@ -491,46 +538,52 @@
     </div>
 
     <!-- TAB 3: TIMELINE -->
-    <div id="tab-timeline" class="tab-panel hidden">
-      <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+    <div id="tab-timeline" class="tab-panel anim-right hidden">
+      <div class="max-w-2xl mx-auto ed-card rounded-2xl border p-5 sm:p-6">
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-bold">Weight Goal Timeline Estimator</h2>
-          <span id="timeline-direction-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">Lose Weight</span>
+          <h2 class="ed-header-accent text-lg font-bold">Weight Goal Timeline</h2>
+          <span id="timeline-direction-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">—</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
           <div>
-            <label for="input-target-weight" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Target Weight (<span class="weight-unit">kg</span>)</label>
-            <input id="input-target-weight" type="number" min="20" max="500" step="0.5" value="72" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-semibold" />
+            <label for="input-target-weight" class="block text-xs font-semibold uppercase text-stone-500 dark:text-slate-400 mb-1">Target Weight (<span class="weight-unit">kg</span>)</label>
+            <input id="input-target-weight" type="number" min="20" max="500" step="0.5" value="72" class="w-full px-3.5 py-2.5 rounded-xl border font-semibold" />
           </div>
           <div>
-            <label for="input-pace" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Weekly Pace</label>
-            <select id="input-pace" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold"></select>
+            <label for="input-pace" class="block text-xs font-semibold uppercase text-stone-500 dark:text-slate-400 mb-1">Weekly Pace</label>
+            <select id="input-pace" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold"></select>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4"><span class="block text-[11px] text-slate-500 uppercase font-semibold">Est. Goal Date</span><span id="out-goal-date" class="mt-1 block text-lg font-extrabold">—</span></div>
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4"><span class="block text-[11px] text-slate-500 uppercase font-semibold">Est. Duration</span><span id="out-goal-weeks" class="mt-1 block text-lg font-extrabold">—</span></div>
-          <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 p-4"><span class="block text-[11px] text-indigo-600 dark:text-indigo-400 uppercase font-semibold">Pace Target</span><span id="out-goal-cal" class="mt-1 block text-lg font-extrabold text-indigo-700 dark:text-indigo-300">— kcal</span></div>
+          <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 p-4">
+            <span class="block text-[11px] uppercase text-stone-500 dark:text-slate-400">Est. Date</span>
+            <span id="out-goal-date" class="mt-1 block text-lg font-extrabold">—</span>
+          </div>
+          <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 p-4">
+            <span class="block text-[11px] uppercase text-stone-500 dark:text-slate-400">Duration</span>
+            <span id="out-goal-weeks" class="mt-1 block text-lg font-extrabold">—</span>
+          </div>
+          <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 p-4">
+            <span class="block text-[11px] uppercase text-indigo-600 dark:text-indigo-400">Pace Target</span>
+            <span id="out-goal-cal" class="mt-1 block text-lg font-extrabold text-indigo-700 dark:text-indigo-300">—</span>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- TAB 4: MEAL SPLIT -->
-    <div id="tab-meals" class="tab-panel hidden">
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+    <div id="tab-meals" class="tab-panel anim-right hidden">
+      <div class="ed-card rounded-2xl border p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 class="text-lg font-bold">Daily Meal Macro Split</h2>
-            <p class="text-xs text-slate-500">Divide daily targets across 3, 4, or 5 meals.</p>
-          </div>
+          <h2 class="ed-header-accent text-lg font-bold">Daily Meal Macro Split</h2>
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-              <button type="button" data-meals="3" class="meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg">3 Meals</button>
-              <button type="button" data-meals="4" class="meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg">4 Meals</button>
-              <button type="button" data-meals="5" class="meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg">5 Meals</button>
+            <div class="inline-flex p-1 rounded-xl bg-stone-100 dark:bg-slate-800">
+              <button type="button" data-meals="3" class="meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg">3 Meals</button>
+              <button type="button" data-meals="4" class="meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white">4 Meals</button>
+              <button type="button" data-meals="5" class="meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg">5 Meals</button>
             </div>
-            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer text-xs font-semibold">
-              <input id="toggle-workout-carbs" type="checkbox" class="rounded text-indigo-600 w-3.5 h-3.5" />
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+              <input id="toggle-workout-carbs" type="checkbox" class="rounded text-indigo-600" />
               <span>Workout Carb Focus</span>
             </label>
           </div>
@@ -540,212 +593,210 @@
     </div>
 
     <!-- TAB 5: WORKOUTS -->
-    <div id="tab-workouts" class="tab-panel hidden space-y-5">
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-        <div class="flex flex-col md:flex-row md:items-end gap-3">
-          <div class="flex-1">
-            <label for="workout-search" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Search Exercises</label>
-            <input id="workout-search" type="search" placeholder="Search movement, target head, or cue..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-medium" />
-          </div>
-          <div class="w-full md:w-44">
-            <label for="workout-equip" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Equipment</label>
-            <select id="workout-equip" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
-              <option value="All">All Equipment</option>
-              <option value="Dumbbell">Dumbbell</option>
-              <option value="Barbell">Barbell</option>
-              <option value="Cable">Cable</option>
-              <option value="Machine">Machine</option>
-              <option value="Bodyweight">Bodyweight</option>
-            </select>
-          </div>
-          <label class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 cursor-pointer text-xs font-semibold">
-            <input id="toggle-gym-friendly" type="checkbox" class="rounded text-indigo-600 w-3.5 h-3.5" />
-            <span class="whitespace-nowrap">Gym-Friendly (PF)</span>
-          </label>
-        </div>
-        <div id="muscle-chips" class="flex flex-wrap gap-1.5"></div>
-      </div>
-
-      <div class="bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <div id="tab-workouts" class="tab-panel anim-right hidden space-y-5">
+      <!-- Rest Timer & Session Builder -->
+      <div class="ed-card rounded-2xl border p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold">Session Builder (<span id="session-count">0</span>)</h3>
-            <p class="text-xs text-slate-500">Pin movements below to build a session and check off sets.</p>
+            <h2 class="ed-header-accent text-lg font-bold">Session Builder &amp; PR Memory</h2>
+            <p class="text-xs text-stone-500 dark:text-slate-400">Load a split template, track sets, beat last-session targets, and save PRs.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="btn-copy-workout" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Copy Workout</button>
-            <button id="btn-clear-session" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Clear</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-xs font-bold">
+              <span id="timer-display">01:30</span>
+              <button type="button" id="btn-timer-toggle" class="px-2 py-0.5 rounded bg-indigo-600 text-white">Start</button>
+              <button type="button" id="btn-timer-reset" class="px-1.5 py-0.5 rounded bg-stone-200 dark:bg-slate-700">Reset</button>
+            </div>
+            <button type="button" id="btn-save-pr" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save Session to PR</button>
+            <button type="button" id="btn-clear-session" class="px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-semibold">Clear</button>
           </div>
         </div>
-        <div id="session-list" class="space-y-2"></div>
+
+        <!-- Split Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold uppercase text-stone-500 dark:text-slate-400 mr-1">Load Split:</span>
+          <button type="button" data-split="push" class="split-preset-btn px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-600 hover:text-white text-xs font-semibold">Push</button>
+          <button type="button" data-split="pull" class="split-preset-btn px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-600 hover:text-white text-xs font-semibold">Pull</button>
+          <button type="button" data-split="legs" class="split-preset-btn px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-600 hover:text-white text-xs font-semibold">Legs</button>
+          <button type="button" data-split="upper" class="split-preset-btn px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-600 hover:text-white text-xs font-semibold">Upper</button>
+          <button type="button" data-split="lower" class="split-preset-btn px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-600 hover:text-white text-xs font-semibold">Lower</button>
+        </div>
+
+        <div id="session-list" class="space-y-2.5"></div>
       </div>
 
-      <div id="workout-catalog" class="space-y-5"></div>
+      <!-- Exercise Catalog -->
+      <div class="ed-card rounded-2xl border p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="ed-header-accent text-lg font-bold">Hypertrophy Exercise Catalog</h2>
+            <p class="text-xs text-stone-500 dark:text-slate-400">Multi-split tagged lifts (e.g., Lat Pulldown appears in both Pull &amp; Upper).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="catalog-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">0 lifts</span>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+              <input id="toggle-pf-friendly" type="checkbox" class="rounded text-indigo-600" />
+              <span>Gym-Friendly (PF)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Split Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold uppercase text-stone-500 dark:text-slate-400 mr-1">Split:</span>
+          <button type="button" data-split-filter="all" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">All</button>
+          <button type="button" data-split-filter="push" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Push</button>
+          <button type="button" data-split-filter="pull" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Pull</button>
+          <button type="button" data-split-filter="legs" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Legs</button>
+          <button type="button" data-split-filter="upper" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Upper</button>
+          <button type="button" data-split-filter="lower" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Lower</button>
+          <button type="button" data-split-filter="core" class="split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800">Core</button>
+        </div>
+
+        <!-- Muscle, Equipment & Search -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <select id="filter-muscle" class="px-3 py-2 rounded-xl border text-xs font-semibold">
+            <option value="All">All Muscles</option>
+            <option value="Upper Chest">Upper Chest</option>
+            <option value="Chest">Chest</option>
+            <option value="Lats">Lats</option>
+            <option value="Back">Back</option>
+            <option value="Shoulders">Shoulders</option>
+            <option value="Side/Rear Delts">Side/Rear Delts</option>
+            <option value="Quads">Quads</option>
+            <option value="Hamstrings">Hamstrings</option>
+            <option value="Glutes">Glutes</option>
+            <option value="Biceps">Biceps</option>
+            <option value="Triceps">Triceps</option>
+            <option value="Forearms">Forearms</option>
+            <option value="Calves">Calves</option>
+            <option value="Abs">Abs</option>
+          </select>
+          <select id="filter-equip" class="px-3 py-2 rounded-xl border text-xs font-semibold">
+            <option value="All">All Equipment</option>
+            <option value="Barbell">Barbell</option>
+            <option value="Dumbbell">Dumbbell</option>
+            <option value="Cable">Cable</option>
+            <option value="Machine">Machine</option>
+            <option value="Bodyweight">Bodyweight</option>
+          </select>
+          <input id="filter-search" type="text" placeholder="Search exercise..." class="px-3 py-2 rounded-xl border text-xs font-semibold" />
+        </div>
+
+        <div id="exercise-catalog" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
     </div>
   </main>
 
-  <!-- History & Backup Modal -->
-  <div id="modal-history" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl space-y-4">
+  <!-- MODAL: 3-LAYER BARCODE SCANNER -->
+  <div id="modal-scanner" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3">
+    <div class="modal-panel ed-card rounded-2xl border w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-bold">History &amp; Backup</h2>
-          <p class="text-xs text-slate-500">Log weight, BF%, and adherence check-ins; export/import JSON snapshots.</p>
+        <h3 class="text-base font-bold">Food Barcode &amp; Name Lookup</h3>
+        <button type="button" data-close-modal="modal-scanner" class="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-slate-800 text-xs font-bold">Close</button>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btn-cam-start" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Start Camera</button>
+        <button type="button" id="btn-cam-stop" class="px-3 py-1.5 rounded-xl bg-stone-200 dark:bg-slate-800 text-xs font-semibold">Stop</button>
+        <button type="button" id="btn-cam-torch" class="px-3 py-1.5 rounded-xl bg-stone-200 dark:bg-slate-800 text-xs font-semibold">Torch</button>
+        <label class="px-3 py-1.5 rounded-xl bg-stone-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+          Photo Scan
+          <input id="input-barcode-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+      </div>
+
+      <video id="scanner-video" class="w-full h-48 rounded-xl bg-black object-cover hidden" playsinline muted></video>
+      <p id="scanner-status" class="text-xs text-stone-500 dark:text-slate-400">Ready for live camera, photo upload, barcode, or product name search.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="flex gap-1.5">
+          <input id="input-barcode-manual" type="text" placeholder="UPC / EAN barcode..." class="flex-1 px-3 py-2 rounded-xl border text-xs" />
+          <button type="button" id="btn-lookup-barcode" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Lookup</button>
         </div>
-        <button id="btn-close-history" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Close</button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-        <div><label for="hist-date" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date</label><input id="hist-date" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" /></div>
-        <div><label for="hist-weight" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Weight (<span class="weight-unit">kg</span>)</label><input id="hist-weight" type="number" step="0.1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" /></div>
-        <div><label for="hist-bf" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">BF %</label><input id="hist-bf" type="number" step="0.1" placeholder="16.5" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" /></div>
-        <div><label for="hist-adherence" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Adherence %</label><input id="hist-adherence" type="number" min="0" max="100" placeholder="90" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" /></div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <button id="btn-add-history" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Add Check-In</button>
-        <div class="flex items-center gap-2">
-          <button id="btn-export-json" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">Export JSON</button>
-          <label class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
-            Import JSON
-            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-          </label>
+        <div class="flex gap-1.5">
+          <input id="input-food-search" type="text" placeholder="Search food name..." class="flex-1 px-3 py-2 rounded-xl border text-xs" />
+          <button type="button" id="btn-search-name" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Search</button>
         </div>
       </div>
 
-      <div id="history-chart" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3"></div>
-      <div id="history-list" class="space-y-2"></div>
+      <div id="search-results-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+
+      <div id="scan-product-card" class="hidden rounded-xl border border-[#e5e2dc] dark:border-slate-800 p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="scan-prod-name" class="font-bold text-sm"></div>
+            <div id="scan-prod-meta" class="text-xs text-stone-500 dark:text-slate-400"></div>
+          </div>
+          <select id="scan-multiplier" class="px-2 py-1 rounded-lg border text-xs font-bold">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 text-center text-xs">
+          <div class="p-2 rounded-lg bg-stone-50 dark:bg-slate-800"><div class="text-[10px] opacity-70">Kcal</div><strong id="scan-cal">0</strong></div>
+          <div class="p-2 rounded-lg bg-stone-50 dark:bg-slate-800"><div class="text-[10px] text-blue-500">Prot</div><strong id="scan-p">0</strong></div>
+          <div class="p-2 rounded-lg bg-stone-50 dark:bg-slate-800"><div class="text-[10px] text-emerald-500">Carb</div><strong id="scan-c">0</strong></div>
+          <div class="p-2 rounded-lg bg-stone-50 dark:bg-slate-800"><div class="text-[10px] text-amber-500">Fat</div><strong id="scan-f">0</strong></div>
+          <div class="p-2 rounded-lg bg-stone-50 dark:bg-slate-800"><div class="text-[10px] text-violet-500">Fiber</div><strong id="scan-fib">0</strong></div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-scan-add-scratch" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Add to Scratchpad</button>
+          <button type="button" id="btn-scan-save-pantry" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save to Pantry</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Formulas Modal -->
-  <div id="modal-formulas" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl space-y-4">
+  <!-- MODAL: HISTORY & BACKUP -->
+  <div id="modal-history" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3">
+    <div class="modal-panel ed-card rounded-2xl border w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold">Formulas &amp; Assumptions</h2>
-        <button id="btn-close-formulas" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Close</button>
+        <h3 class="text-base font-bold">History, 7-Day Rollup &amp; Backup</h3>
+        <button type="button" data-close-modal="modal-history" class="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-slate-800 text-xs font-bold">Close</button>
       </div>
-      <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc pl-5">
-        <li><strong>BMR:</strong> Mifflin-St Jeor equation.</li>
-        <li><strong>Target Calories:</strong> (BMR × Activity + Goal Offset) × Day Modifier.</li>
+
+      <div id="history-rollup" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+
+      <div class="rounded-xl border border-[#e5e2dc] dark:border-slate-800 p-3">
+        <div class="text-xs font-semibold text-stone-500 dark:text-slate-400 mb-2">Weight Trend (SVG)</div>
+        <svg id="history-svg" viewBox="0 0 400 110" class="w-full h-28"></svg>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btn-log-today" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Log Today to History</button>
+        <button type="button" id="btn-export-json" class="px-3 py-2 rounded-xl bg-stone-200 dark:bg-slate-800 text-xs font-semibold">Export JSON</button>
+        <label class="px-3 py-2 rounded-xl bg-stone-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+          Import JSON
+          <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+        </label>
+      </div>
+
+      <div id="history-list" class="space-y-2 max-h-48 overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: FORMULAS -->
+  <div id="modal-formulas" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3">
+    <div class="modal-panel ed-card rounded-2xl border w-full max-w-lg p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Calculation Formulas</h3>
+        <button type="button" data-close-modal="modal-formulas" class="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-slate-800 text-xs font-bold">Close</button>
+      </div>
+      <ul class="text-xs space-y-2 text-stone-600 dark:text-slate-300">
+        <li><strong>BMR:</strong> Mifflin-St Jeor (10×kg + 6.25×cm − 5×age + 5/−161).</li>
+        <li><strong>TDEE:</strong> BMR × Activity Multiplier; goals apply −500 / 0 / +300 kcal, plus Training (+150) / Rest (−150) day modifiers.</li>
         <li><strong>Body Fat %:</strong> U.S. Navy circumference formula.</li>
-        <li><strong>Hydration &amp; Fiber:</strong> 35 mL/kg + activity bonus; 14g fiber per 1,000 kcal.</li>
+        <li><strong>Fiber:</strong> 14g per 1,000 kcal of daily target.</li>
       </ul>
     </div>
   </div>
 
-  <!-- Barcode Scanner Modal -->
-  <div id="modal-scanner" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 sm:p-4 backdrop-blur-sm">
-    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-bold">Food Barcode Scanner</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Live camera (BarcodeDetector + ZXing fallback), photo scan, or UPC/EAN lookup.</p>
-        </div>
-        <button id="btn-close-scanner" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Close</button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="rounded-xl bg-slate-950 border border-slate-800 overflow-hidden min-h-[190px] flex flex-col justify-between p-2">
-          <video id="scanner-video" playsinline muted class="w-full h-40 object-cover rounded-lg hidden"></video>
-          <div id="scanner-placeholder" class="p-3 text-center my-auto space-y-2">
-            <p id="scanner-status" class="text-xs text-slate-300 font-medium">Ready. Start rear camera, upload a barcode photo, or enter UPC/EAN.</p>
-            <div class="flex flex-wrap items-center justify-center gap-2">
-              <button id="btn-start-camera" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Start Camera</button>
-              <button id="btn-stop-camera" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold hidden">Stop Camera</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-3">
-          <div>
-            <label for="input-barcode" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Barcode / UPC / EAN</label>
-            <div class="flex gap-2">
-              <input id="input-barcode" type="text" inputmode="numeric" placeholder="e.g. 041196910759" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
-              <button id="btn-lookup-barcode" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0">Lookup</button>
-            </div>
-          </div>
-
-          <label class="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:border-indigo-500">
-            <span>Upload / Capture Barcode Photo</span>
-            <input id="input-barcode-photo" type="file" accept="image/*" capture="environment" class="hidden" />
-          </label>
-        </div>
-      </div>
-
-      <!-- Product Result Card -->
-      <div id="scanner-result" class="hidden rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 space-y-3">
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <img id="scan-image" src="" alt="" class="w-12 h-12 rounded-lg object-cover bg-slate-900 hidden shrink-0" />
-            <div class="min-w-0">
-              <div id="scan-product-name" class="text-base font-extrabold truncate">—</div>
-              <div id="scan-product-meta" class="text-xs text-slate-500 truncate">—</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span id="scan-nutriscore" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 hidden"></span>
-            <span id="scan-ecoscore" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 hidden"></span>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="inline-flex p-0.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-            <button type="button" data-basis="serving" class="scan-basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Per Serving</button>
-            <button type="button" data-basis="100g" class="scan-basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400">Per 100g</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-mult="0.5" class="scan-mult-btn px-2 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">0.5×</button>
-            <button type="button" data-mult="1" class="scan-mult-btn px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">1×</button>
-            <button type="button" data-mult="1.5" class="scan-mult-btn px-2 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">1.5×</button>
-            <button type="button" data-mult="2" class="scan-mult-btn px-2 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">2×</button>
-            <input id="scan-mult-custom" type="number" min="0.1" max="20" step="0.1" value="1" aria-label="Custom multiplier" class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center" />
-          </div>
-        </div>
-
-        <!-- Editable / Overridable Nutrition Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div class="rounded-xl bg-white dark:bg-slate-900 p-2 border border-slate-200/70 dark:border-slate-700/60">
-            <label for="override-kcal" class="block text-[10px] text-slate-400">kcal</label>
-            <input id="override-kcal" type="number" step="1" class="w-full bg-transparent text-sm font-extrabold focus:outline-none" />
-          </div>
-          <div class="rounded-xl bg-white dark:bg-slate-900 p-2 border border-slate-200/70 dark:border-slate-700/60">
-            <label for="override-pro" class="block text-[10px] text-blue-500">Protein (g)</label>
-            <input id="override-pro" type="number" step="0.1" class="w-full bg-transparent text-sm font-extrabold focus:outline-none" />
-          </div>
-          <div class="rounded-xl bg-white dark:bg-slate-900 p-2 border border-slate-200/70 dark:border-slate-700/60">
-            <label for="override-carb" class="block text-[10px] text-emerald-500">Carbs (g)</label>
-            <input id="override-carb" type="number" step="0.1" class="w-full bg-transparent text-sm font-extrabold focus:outline-none" />
-          </div>
-          <div class="rounded-xl bg-white dark:bg-slate-900 p-2 border border-slate-200/70 dark:border-slate-700/60">
-            <label for="override-fat" class="block text-[10px] text-amber-500">Fat (g)</label>
-            <input id="override-fat" type="number" step="0.1" class="w-full bg-transparent text-sm font-extrabold focus:outline-none" />
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-          <span>Fiber: <strong id="scan-fiber">—</strong></span>
-          <span>Sugars: <strong id="scan-sugar">—</strong></span>
-          <span>Sodium: <strong id="scan-sodium">—</strong></span>
-        </div>
-
-        <button id="btn-add-scanned" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition-colors">
-          Add to Daily Scratchpad
-        </button>
-      </div>
-
-      <div class="space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Scanned Foods</div>
-        <div id="recent-scans-list" class="space-y-1.5"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2">
-    <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-    <span id="toast-msg">Done</span>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs sm:text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-200">
+    <span id="toast-msg">Ready</span>
   </div>
 
   <script>
@@ -753,109 +804,251 @@
       'use strict';
 
       const STORAGE_KEY = 'macropulse_v3';
-      const el = (id) => document.getElementById(id);
-      const setText = (id, v) => { const n = el(id); if (n) n.textContent = v; };
+      const TAB_ORDER = ['overview', 'macros', 'timeline', 'meals', 'workouts'];
 
       const GOAL_OFFSETS = { cut: -500, maintain: 0, bulk: 300 };
       const GOAL_LABELS = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
-      const DAY_MULT = { rest: 0.9, standard: 1.0, training: 1.1 };
-
       const MACRO_PRESETS = {
-        'balanced':     { protein: 30, carbs: 40, fats: 30 },
+        balanced: { protein: 30, carbs: 40, fats: 30 },
         'high-protein': { protein: 40, carbs: 35, fats: 25 },
-        'athletic':     { protein: 25, carbs: 50, fats: 25 },
-        'low-carb':     { protein: 35, carbs: 20, fats: 45 },
-        'keto':         { protein: 25, carbs: 5,  fats: 70 }
+        athletic: { protein: 25, carbs: 50, fats: 25 },
+        'low-carb': { protein: 35, carbs: 20, fats: 45 },
+        keto: { protein: 25, carbs: 5, fats: 70 }
+      };
+      const ACTIVITY_LEVELS = [
+        { value: 1.2, name: 'Sedentary', desc: 'Little or no exercise' },
+        { value: 1.375, name: 'Lightly Active', desc: '1–3 days/week' },
+        { value: 1.55, name: 'Moderately Active', desc: '3–5 days/week' },
+        { value: 1.725, name: 'Very Active', desc: '6–7 days/week' },
+        { value: 1.9, name: 'Extra Active', desc: 'Hard daily training' }
+      ];
+
+      // 72 hypertrophy exercises with multi-tag splits arrays
+      const EXERCISES = [
+        { id: 'inc-db-press', name: 'Incline Dumbbell Press', muscle: 'Upper Chest', equip: 'Dumbbell', sets: '3–4 × 8–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'inc-bb-press', name: 'Incline Barbell Bench Press', muscle: 'Upper Chest', equip: 'Barbell', sets: '3–4 × 6–10', pf: false, splits: ['push', 'upper'] },
+        { id: 'inc-smith-press', name: 'Incline Smith Machine Press', muscle: 'Upper Chest', equip: 'Machine', sets: '3 × 8–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'low-cable-fly', name: 'Low-to-High Cable Fly', muscle: 'Upper Chest', equip: 'Cable', sets: '3 × 12–15', pf: true, splits: ['push', 'upper'] },
+        { id: 'flat-bb-press', name: 'Flat Barbell Bench Press', muscle: 'Chest', equip: 'Barbell', sets: '3–4 × 6–10', pf: false, splits: ['push', 'upper'] },
+        { id: 'flat-db-press', name: 'Flat Dumbbell Press', muscle: 'Chest', equip: 'Dumbbell', sets: '3 × 8–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'pec-deck', name: 'Machine Chest Fly / Pec Deck', muscle: 'Chest', equip: 'Machine', sets: '3 × 12–15', pf: true, splits: ['push', 'upper'] },
+        { id: 'chest-dip', name: 'Weighted / Assisted Chest Dip', muscle: 'Chest', equip: 'Bodyweight', sets: '3 × 8–12', pf: false, splits: ['push', 'upper'] },
+        { id: 'decline-press', name: 'Decline Machine / Cable Press', muscle: 'Chest', equip: 'Machine', sets: '3 × 10–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'pushup-deficit', name: 'Deficit Push-Up', muscle: 'Chest', equip: 'Bodyweight', sets: '3 × AMRAP', pf: true, splits: ['push', 'upper', 'core'] },
+        { id: 'cable-lat-pulldown', name: 'Lat Pulldown (Neutral Grip)', muscle: 'Lats', equip: 'Cable', sets: '3–4 × 8–12', pf: true, splits: ['pull', 'upper'] },
+        { id: 'wide-pulldown', name: 'Wide-Grip Lat Pulldown', muscle: 'Lats', equip: 'Cable', sets: '3 × 10–12', pf: true, splits: ['pull', 'upper'] },
+        { id: 'pullup-strict', name: 'Strict Pull-Up / Chin-Up', muscle: 'Lats', equip: 'Bodyweight', sets: '3–4 × 6–12', pf: false, splits: ['pull', 'upper'] },
+        { id: 'sa-cable-row', name: 'Single-Arm Cable Lat Row', muscle: 'Lats', equip: 'Cable', sets: '3 × 10–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'straight-arm-pull', name: 'Straight-Arm Cable Pullover', muscle: 'Lats', equip: 'Cable', sets: '3 × 12–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'chest-row', name: 'Chest-Supported Row', muscle: 'Back', equip: 'Machine', sets: '3 × 10–12', pf: true, splits: ['pull', 'upper'] },
+        { id: 'bb-row', name: 'Pendlay / Barbell Bent-Over Row', muscle: 'Back', equip: 'Barbell', sets: '3–4 × 6–10', pf: false, splits: ['pull', 'upper'] },
+        { id: 'db-row-bench', name: 'Chest-Supported DB Row', muscle: 'Back', equip: 'Dumbbell', sets: '3 × 8–12', pf: true, splits: ['pull', 'upper'] },
+        { id: 'seated-cable-row', name: 'Seated Cable Row (V-Bar)', muscle: 'Back', equip: 'Cable', sets: '3 × 10–12', pf: true, splits: ['pull', 'upper'] },
+        { id: 't-bar-row', name: 'T-Bar / Landmine Row', muscle: 'Back', equip: 'Barbell', sets: '3 × 8–12', pf: false, splits: ['pull', 'upper'] },
+        { id: 'rack-pull', name: 'Rack Pull / Trap Bar Deadlift', muscle: 'Back', equip: 'Barbell', sets: '2–3 × 5–8', pf: false, splits: ['pull', 'legs', 'lower'] },
+        { id: 'ohp-bb', name: 'Standing Barbell Overhead Press', muscle: 'Shoulders', equip: 'Barbell', sets: '3 × 6–10', pf: false, splits: ['push', 'upper', 'core'] },
+        { id: 'seated-db-ohp', name: 'Seated Dumbbell Shoulder Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: '3 × 8–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'machine-ohp', name: 'Machine Shoulder Press', muscle: 'Shoulders', equip: 'Machine', sets: '3 × 8–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'arnold-press', name: 'Arnold Dumbbell Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: '3 × 10–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'cable-lat-raise', name: 'Cable Lateral Raise', muscle: 'Side/Rear Delts', equip: 'Cable', sets: '3–4 × 12–20', pf: true, splits: ['push', 'upper'] },
+        { id: 'db-lat-raise', name: 'Dumbbell Lateral Raise', muscle: 'Side/Rear Delts', equip: 'Dumbbell', sets: '4 × 12–20', pf: true, splits: ['push', 'upper'] },
+        { id: 'mach-lat-raise', name: 'Lateral Raise Machine', muscle: 'Side/Rear Delts', equip: 'Machine', sets: '3–4 × 12–20', pf: true, splits: ['push', 'upper'] },
+        { id: 'cable-face-pull', name: 'Cable Face Pull', muscle: 'Side/Rear Delts', equip: 'Cable', sets: '3 × 15–20', pf: true, splits: ['pull', 'upper'] },
+        { id: 'rev-pec-deck', name: 'Reverse Pec Deck (Rear Delt)', muscle: 'Side/Rear Delts', equip: 'Machine', sets: '3–4 × 12–18', pf: true, splits: ['pull', 'upper'] },
+        { id: 'bent-rear-fly', name: 'Bent-Over Dumbbell Rear Fly', muscle: 'Side/Rear Delts', equip: 'Dumbbell', sets: '3 × 15–20', pf: true, splits: ['pull', 'upper'] },
+        { id: 'hack-squat', name: 'Hack Squat / Leg Press', muscle: 'Quads', equip: 'Machine', sets: '3 × 8–12', pf: true, splits: ['legs', 'lower'] },
+        { id: 'bb-back-squat', name: 'High-Bar Back Squat', muscle: 'Quads', equip: 'Barbell', sets: '3–4 × 5–8', pf: false, splits: ['legs', 'lower', 'core'] },
+        { id: 'front-squat', name: 'Front Squat / Goblet Squat', muscle: 'Quads', equip: 'Barbell', sets: '3 × 6–10', pf: false, splits: ['legs', 'lower', 'core'] },
+        { id: 'leg-ext', name: 'Seated Leg Extension', muscle: 'Quads', equip: 'Machine', sets: '3 × 12–15', pf: true, splits: ['legs', 'lower'] },
+        { id: 'bss-db', name: 'Bulgarian Split Squat', muscle: 'Quads', equip: 'Dumbbell', sets: '3 × 8–12/leg', pf: true, splits: ['legs', 'lower'] },
+        { id: 'pendulum-squat', name: 'Pendulum / Sissy Squat', muscle: 'Quads', equip: 'Machine', sets: '3 × 8–12', pf: false, splits: ['legs', 'lower'] },
+        { id: 'rev-lunge', name: 'Reverse Dumbbell Lunge', muscle: 'Quads', equip: 'Dumbbell', sets: '3 × 10–12/leg', pf: true, splits: ['legs', 'lower'] },
+        { id: 'rdl', name: 'Romanian Deadlift', muscle: 'Hamstrings', equip: 'Barbell', sets: '3 × 6–10', pf: false, splits: ['pull', 'legs', 'lower'] },
+        { id: 'db-rdl', name: 'Dumbbell Romanian Deadlift', muscle: 'Hamstrings', equip: 'Dumbbell', sets: '3 × 8–12', pf: true, splits: ['pull', 'legs', 'lower'] },
+        { id: 'seated-leg-curl', name: 'Seated Leg Curl', muscle: 'Hamstrings', equip: 'Machine', sets: '3–4 × 10–15', pf: true, splits: ['legs', 'lower'] },
+        { id: 'lying-leg-curl', name: 'Lying Leg Curl', muscle: 'Hamstrings', equip: 'Machine', sets: '3 × 10–15', pf: true, splits: ['legs', 'lower'] },
+        { id: 'nordic-curl', name: 'Nordic Hamstring Curl', muscle: 'Hamstrings', equip: 'Bodyweight', sets: '3 × 5–10', pf: false, splits: ['legs', 'lower'] },
+        { id: 'good-morning', name: 'Seated Good Morning', muscle: 'Hamstrings', equip: 'Barbell', sets: '3 × 8–12', pf: false, splits: ['pull', 'legs', 'lower'] },
+        { id: 'hip-thrust', name: 'Barbell Hip Thrust', muscle: 'Glutes', equip: 'Barbell', sets: '3 × 8–12', pf: false, splits: ['legs', 'lower'] },
+        { id: 'glute-bridge-mach', name: 'Glute Drive Machine', muscle: 'Glutes', equip: 'Machine', sets: '3 × 10–15', pf: true, splits: ['legs', 'lower'] },
+        { id: 'cable-kickback', name: 'Cable Glute Kickback', muscle: 'Glutes', equip: 'Cable', sets: '3 × 12–18/leg', pf: true, splits: ['legs', 'lower'] },
+        { id: 'abductor-mach', name: 'Seated Hip Abduction Machine', muscle: 'Glutes', equip: 'Machine', sets: '3–4 × 15–25', pf: true, splits: ['legs', 'lower'] },
+        { id: 'step-up', name: 'Weighted Step-Up', muscle: 'Glutes', equip: 'Dumbbell', sets: '3 × 10–12/leg', pf: true, splits: ['legs', 'lower'] },
+        { id: 'inc-curl', name: 'Incline Dumbbell Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: '3 × 10–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'bb-curl', name: 'EZ-Bar / Barbell Curl', muscle: 'Biceps', equip: 'Barbell', sets: '3 × 8–12', pf: false, splits: ['pull', 'upper'] },
+        { id: 'cable-bayesian', name: 'Cable Curl (Behind-Back)', muscle: 'Biceps', equip: 'Cable', sets: '3 × 12–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'hammer-curl', name: 'Dumbbell Hammer Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: '3 × 10–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'preacher-curl', name: 'Preacher Curl Machine', muscle: 'Biceps', equip: 'Machine', sets: '3 × 10–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'conc-curl', name: 'Concentration Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: '3 × 12–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'oh-tri-ext', name: 'Overhead Cable Triceps Ext.', muscle: 'Triceps', equip: 'Cable', sets: '3 × 12–15', pf: true, splits: ['push', 'upper'] },
+        { id: 'rope-pushdown', name: 'Cable Rope Pushdown', muscle: 'Triceps', equip: 'Cable', sets: '3–4 × 12–15', pf: true, splits: ['push', 'upper'] },
+        { id: 'skullcrusher', name: 'EZ-Bar Skullcrusher', muscle: 'Triceps', equip: 'Barbell', sets: '3 × 8–12', pf: false, splits: ['push', 'upper'] },
+        { id: 'jm-press', name: 'Smith / Cable JM Press', muscle: 'Triceps', equip: 'Machine', sets: '3 × 8–12', pf: true, splits: ['push', 'upper'] },
+        { id: 'close-bench', name: 'Close-Grip Bench Press', muscle: 'Triceps', equip: 'Barbell', sets: '3 × 8–10', pf: false, splits: ['push', 'upper'] },
+        { id: 'db-oh-ext', name: 'Two-Hand Dumbbell Overhead Ext.', muscle: 'Triceps', equip: 'Dumbbell', sets: '3 × 10–15', pf: true, splits: ['push', 'upper'] },
+        { id: 'rev-cable-curl', name: 'Reverse Cable Curl', muscle: 'Forearms', equip: 'Cable', sets: '3 × 12–15', pf: true, splits: ['pull', 'upper'] },
+        { id: 'wrist-curl', name: 'Seated Wrist Curl', muscle: 'Forearms', equip: 'Dumbbell', sets: '3 × 15–20', pf: true, splits: ['pull', 'upper'] },
+        { id: 'farmers-carry', name: 'Heavy Farmers Carry', muscle: 'Forearms', equip: 'Dumbbell', sets: '3 × 40s', pf: true, splits: ['pull', 'core'] },
+        { id: 'calf-raise', name: 'Standing Calf Raise', muscle: 'Calves', equip: 'Machine', sets: '4 × 10–15', pf: true, splits: ['legs', 'lower'] },
+        { id: 'seated-calf', name: 'Seated Calf Raise', muscle: 'Calves', equip: 'Machine', sets: '3–4 × 12–20', pf: true, splits: ['legs', 'lower'] },
+        { id: 'lp-calf', name: 'Leg Press Calf Press', muscle: 'Calves', equip: 'Machine', sets: '3 × 12–18', pf: true, splits: ['legs', 'lower'] },
+        { id: 'cable-crunch', name: 'Cable Crunch', muscle: 'Abs', equip: 'Cable', sets: '3 × 12–20', pf: true, splits: ['core'] },
+        { id: 'hanging-leg-raise', name: 'Hanging Leg / Knee Raise', muscle: 'Abs', equip: 'Bodyweight', sets: '3 × 10–15', pf: false, splits: ['core', 'lower'] },
+        { id: 'ab-wheel', name: 'Ab Wheel Rollout', muscle: 'Abs', equip: 'Bodyweight', sets: '3 × 8–15', pf: true, splits: ['core', 'upper'] },
+        { id: 'pallof-press', name: 'Cable Pallof Press', muscle: 'Abs', equip: 'Cable', sets: '3 × 12/side', pf: true, splits: ['core'] },
+        { id: 'decl-situp', name: 'Weighted Decline Crunch', muscle: 'Abs', equip: 'Bodyweight', sets: '3 × 12–20', pf: true, splits: ['core'] }
+      ];
+
+      const SPLIT_PRESETS = {
+        push: ['inc-db-press', 'flat-db-press', 'seated-db-ohp', 'cable-lat-raise', 'rope-pushdown', 'oh-tri-ext'],
+        pull: ['cable-lat-pulldown', 'chest-row', 'seated-cable-row', 'cable-face-pull', 'inc-curl', 'hammer-curl'],
+        legs: ['hack-squat', 'rdl', 'leg-ext', 'seated-leg-curl', 'hip-thrust', 'calf-raise'],
+        upper: ['inc-db-press', 'cable-lat-pulldown', 'seated-db-ohp', 'chest-row', 'inc-curl', 'rope-pushdown'],
+        lower: ['hack-squat', 'db-rdl', 'leg-ext', 'lying-leg-curl', 'abductor-mach', 'calf-raise']
       };
 
-      const ACTIVITY_LEVELS = [
-        { value: 1.2,   name: 'Sedentary',         desc: 'Little or no exercise' },
-        { value: 1.375, name: 'Lightly Active',    desc: '1–3 days/week' },
-        { value: 1.55,  name: 'Moderately Active', desc: '3–5 days/week' },
-        { value: 1.725, name: 'Very Active',       desc: '6–7 days/week' },
-        { value: 1.9,   name: 'Extra Active',      desc: 'Hard daily training / physical job' }
-      ];
-
-      const MUSCLE_GROUPS = [
-        'Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings',
-        'Glutes', 'Calves', 'Biceps', 'Triceps', 'Abs/Core'
-      ];
-
-      const EXERCISES = [
-        { id: 'inc-db-press', muscle: 'Chest', name: 'Incline Dumbbell Press', target: 'Upper Pecs', equip: 'Dumbbell', pf: true, sets: '3 × 6–10', cue: '30° bench, controlled lower.' },
-        { id: 'inc-bb-press', muscle: 'Chest', name: 'Incline Barbell Press', target: 'Upper Pecs', equip: 'Barbell', pf: false, sets: '3 × 6–8', cue: 'Retract shoulder blades; lower to upper chest.' },
-        { id: 'low-hi-flye', muscle: 'Chest', name: 'Low-to-High Cable Flye', target: 'Clavicular Head', equip: 'Cable', pf: true, sets: '3 × 10–15', cue: 'Sweep hands up and across.' },
-        { id: 'pec-deck', muscle: 'Chest', name: 'Pec Deck Machine', target: 'Mid Pecs', equip: 'Machine', pf: true, sets: '3 × 10–15', cue: 'Pause at peak squeeze.' },
-        { id: 'lat-pulldown', muscle: 'Back', name: 'Lat Pulldown', target: 'Lats', equip: 'Cable', pf: true, sets: '3 × 8–12', cue: 'Drive elbows toward hips.' },
-        { id: 'chest-row', muscle: 'Back', name: 'Chest-Supported Row', target: 'Upper Back & Lats', equip: 'Machine', pf: true, sets: '3 × 8–12', cue: 'Control the stretch.' },
-        { id: 'cable-lat-raise', muscle: 'Shoulders', name: 'Cable Lateral Raise', target: 'Side Delts', equip: 'Cable', pf: true, sets: '4 × 12–15', cue: 'Wrist-height pulley for bottom tension.' },
-        { id: 'rev-pec-deck', muscle: 'Shoulders', name: 'Reverse Pec Deck', target: 'Rear Delts', equip: 'Machine', pf: true, sets: '3 × 12–18', cue: 'Sweep hands outward.' },
-        { id: 'hack-squat', muscle: 'Quads', name: 'Hack Squat', target: 'Quads', equip: 'Machine', pf: false, sets: '3 × 6–10', cue: 'Deep knee flexion with heels planted.' },
-        { id: 'leg-ext', muscle: 'Quads', name: 'Seated Leg Extension', target: 'Rectus Femoris', equip: 'Machine', pf: true, sets: '3 × 10–15', cue: 'Brief pause at lockout.' },
-        { id: 'seated-leg-curl', muscle: 'Hamstrings', name: 'Seated Leg Curl', target: 'Hamstrings', equip: 'Machine', pf: true, sets: '3 × 8–12', cue: 'Secure lap pad; controlled eccentric.' },
-        { id: 'hip-thrust', muscle: 'Glutes', name: 'Hip Thrust', target: 'Gluteus Maximus', equip: 'Machine', pf: true, sets: '3 × 8–12', cue: 'Chin tucked; full hip extension.' },
-        { id: 'standing-calf', muscle: 'Calves', name: 'Standing Calf Raise', target: 'Gastrocnemius', equip: 'Machine', pf: true, sets: '4 × 8–12', cue: '2-second bottom pause.' },
-        { id: 'inc-curl', muscle: 'Biceps', name: 'Incline Dumbbell Curl', target: 'Long Head', equip: 'Dumbbell', pf: true, sets: '3 × 8–12', cue: 'Arms behind torso.' },
-        { id: 'oh-cable-ext', muscle: 'Triceps', name: 'Overhead Cable Extension', target: 'Long Head', equip: 'Cable', pf: true, sets: '3 × 10–15', cue: 'Elbows tucked beside head.' },
-        { id: 'cable-crunch', muscle: 'Abs/Core', name: 'Kneeling Cable Crunch', target: 'Rectus Abdominis', equip: 'Cable', pf: true, sets: '3 × 10–15', cue: 'Flex spine; do not hinge hips.' }
-      ];
+      const el = (id) => document.getElementById(id);
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
 
       const state = {
+        activeTab: 'overview',
         unit: 'metric',
         sex: 'male',
         goal: 'maintain',
-        dayMode: 'standard',
+        dayType: 'training',
         activity: 1.55,
         meals: 4,
         workoutCarbFocus: false,
         paceKg: 0.5,
         macros: { protein: 30, carbs: 40, fats: 30 },
-        scratch: { cal: 0, pro: 0, water: 0 },
-        workoutFilter: { muscle: 'All', equip: 'All', pfOnly: false, query: '' },
-        session: [],
+        scratch: { cal: 0, p: 0, c: 0, f: 0, fib: 0 },
+        pantry: [
+          { id: 'p-oats', name: 'Rolled Oats (80g)', cal: 300, p: 10, c: 54, f: 5, fib: 8 },
+          { id: 'p-chicken', name: 'Chicken Breast (200g)', cal: 330, p: 62, c: 0, f: 7, fib: 0 }
+        ],
         history: [],
-        recentScans: []
+        workoutFilter: { muscle: 'All', equip: 'All', split: 'all', pfOnly: false },
+        session: [],
+        exerciseMemory: {}
       };
 
+      let lastScanned = null;
+      let scanStream = null;
+      let scanPaused = false;
+      let scanLoopId = null;
+      let torchOn = false;
+      let timerSec = 90;
+      let timerInterval = null;
       let toastTimer = null;
+
       function showToast(msg) {
-        const toast = el('toast');
-        setText('toast-msg', msg);
-        if (!toast) return;
-        toast.classList.remove('opacity-0', 'pointer-events-none');
-        toast.classList.add('opacity-100');
+        const t = el('toast');
+        const m = el('toast-msg');
+        if (!t || !m) return;
+        m.textContent = msg;
+        t.classList.remove('opacity-0', 'pointer-events-none');
+        t.classList.add('opacity-100');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
-          toast.classList.remove('opacity-100');
-          toast.classList.add('opacity-0', 'pointer-events-none');
-        }, 2500);
+          t.classList.remove('opacity-100');
+          t.classList.add('opacity-0', 'pointer-events-none');
+        }, 2300);
       }
 
-      const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
-      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      function saveState() {
+        try {
+          const payload = {
+            version: 3,
+            unit: state.unit,
+            sex: state.sex,
+            goal: state.goal,
+            dayType: state.dayType,
+            activity: state.activity,
+            meals: state.meals,
+            workoutCarbFocus: state.workoutCarbFocus,
+            paceKg: state.paceKg,
+            macros: state.macros,
+            scratch: state.scratch,
+            pantry: state.pantry,
+            history: state.history,
+            workoutFilter: state.workoutFilter,
+            session: state.session,
+            exerciseMemory: state.exerciseMemory,
+            themeDark: document.documentElement.classList.contains('dark'),
+            inputs: {
+              age: el('input-age')?.value || '28',
+              weight: el('input-weight')?.value || '78',
+              heightCm: el('input-height-cm')?.value || '178',
+              heightFt: el('input-height-ft')?.value || '5',
+              heightIn: el('input-height-in')?.value || '10',
+              neck: el('input-neck')?.value || '38',
+              waist: el('input-waist')?.value || '84',
+              hip: el('input-hip')?.value || '96',
+              targetWeight: el('input-target-weight')?.value || '72'
+            }
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
 
-      // Scanner state
-      let scanStream = null;
-      let scanRafId = null;
-      let zxingReader = null;
-      let activeProduct = null;
-      let scanBasis = 'serving';
-      let scanMultiplier = 1;
-      let overrideValues = null;
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (!d || typeof d !== 'object') return;
+          if (typeof d.themeDark === 'boolean') document.documentElement.classList.toggle('dark', d.themeDark);
+          if (d.unit === 'imperial' || d.unit === 'metric') state.unit = d.unit;
+          if (d.sex === 'female' || d.sex === 'male') state.sex = d.sex;
+          if (GOAL_OFFSETS[d.goal] !== undefined) state.goal = d.goal;
+          if (d.dayType === 'rest' || d.dayType === 'training') state.dayType = d.dayType;
+          if (Number.isFinite(d.activity)) state.activity = d.activity;
+          if ([3, 4, 5].includes(d.meals)) state.meals = d.meals;
+          if (typeof d.workoutCarbFocus === 'boolean') state.workoutCarbFocus = d.workoutCarbFocus;
+          if (Number.isFinite(d.paceKg)) state.paceKg = d.paceKg;
+          if (d.macros && typeof d.macros === 'object') state.macros = { ...state.macros, ...d.macros };
+          if (d.scratch && typeof d.scratch === 'object') state.scratch = { ...state.scratch, ...d.scratch };
+          if (Array.isArray(d.pantry)) state.pantry = d.pantry;
+          if (Array.isArray(d.history)) state.history = d.history;
+          if (d.workoutFilter && typeof d.workoutFilter === 'object') state.workoutFilter = { ...state.workoutFilter, ...d.workoutFilter };
+          if (Array.isArray(d.session)) state.session = d.session;
+          if (d.exerciseMemory && typeof d.exerciseMemory === 'object') state.exerciseMemory = d.exerciseMemory;
 
-      function stopCamera() {
-        if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
-        if (zxingReader && typeof zxingReader.reset === 'function') {
-          try { zxingReader.reset(); } catch (_) {}
-        }
-        if (scanStream) {
-          scanStream.getTracks().forEach((t) => t.stop());
-          scanStream = null;
-        }
-        const vid = el('scanner-video');
-        if (vid) { vid.srcObject = null; vid.classList.add('hidden'); }
-        const stopBtn = el('btn-stop-camera');
-        if (stopBtn) stopBtn.classList.add('hidden');
+          if (d.inputs) {
+            if (el('input-age')) el('input-age').value = d.inputs.age ?? '28';
+            if (el('input-weight')) el('input-weight').value = d.inputs.weight ?? '78';
+            if (el('input-height-cm')) el('input-height-cm').value = d.inputs.heightCm ?? '178';
+            if (el('input-height-ft')) el('input-height-ft').value = d.inputs.heightFt ?? '5';
+            if (el('input-height-in')) el('input-height-in').value = d.inputs.heightIn ?? '10';
+            if (el('input-neck')) el('input-neck').value = d.inputs.neck ?? '38';
+            if (el('input-waist')) el('input-waist').value = d.inputs.waist ?? '84';
+            if (el('input-hip')) el('input-hip').value = d.inputs.hip ?? '96';
+            if (el('input-target-weight')) el('input-target-weight').value = d.inputs.targetWeight ?? '72';
+          }
+        } catch (_) {}
+      }
+
+      function switchTab(tabName) {
+        if (!TAB_ORDER.includes(tabName)) return;
+        const prevIdx = TAB_ORDER.indexOf(state.activeTab);
+        const nextIdx = TAB_ORDER.indexOf(tabName);
+        const dirClass = nextIdx >= prevIdx ? 'anim-right' : 'anim-left';
+        state.activeTab = tabName;
+
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.remove('anim-right', 'anim-left');
+          const show = p.id === `tab-${tabName}`;
+          p.classList.toggle('hidden', !show);
+          if (show) p.classList.add(dirClass);
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === tabName;
+          b.classList.toggle('bg-indigo-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('shadow-sm', active);
+        });
       }
 
       function openModal(id) {
@@ -863,190 +1056,81 @@
         if (!m) return;
         m.classList.remove('hidden');
         m.classList.add('flex');
+        if (id === 'modal-history') renderHistoryModal();
       }
 
       function closeModal(id) {
-        if (id === 'modal-scanner') stopCamera();
         const m = el(id);
         if (!m) return;
         m.classList.add('hidden');
         m.classList.remove('flex');
+        if (id === 'modal-scanner') stopCamera();
       }
 
-      function saveProfile() {
-        try {
-          const payload = {
-            unit: state.unit, sex: state.sex, goal: state.goal, dayMode: state.dayMode,
-            activity: state.activity, meals: state.meals, workoutCarbFocus: state.workoutCarbFocus,
-            paceKg: state.paceKg, macros: state.macros, scratch: state.scratch,
-            workoutFilter: state.workoutFilter, session: state.session, history: state.history,
-            recentScans: state.recentScans,
-            themeDark: document.documentElement.classList.contains('dark'),
-            inputs: {
-              age: el('input-age')?.value, weight: el('input-weight')?.value,
-              heightCm: el('input-height-cm')?.value, heightFt: el('input-height-ft')?.value,
-              heightIn: el('input-height-in')?.value, neck: el('input-neck')?.value,
-              waist: el('input-waist')?.value, hip: el('input-hip')?.value,
-              targetWeight: el('input-target-weight')?.value
-            }
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (_) {}
-      }
-
-      function loadProfile() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const d = JSON.parse(raw);
-          if (typeof d.themeDark === 'boolean') document.documentElement.classList.toggle('dark', d.themeDark);
-          if (d.unit === 'imperial' || d.unit === 'metric') state.unit = d.unit;
-          if (d.sex === 'female' || d.sex === 'male') state.sex = d.sex;
-          if (GOAL_OFFSETS[d.goal] !== undefined) state.goal = d.goal;
-          if (DAY_MULT[d.dayMode] !== undefined) state.dayMode = d.dayMode;
-          if (d.activity) state.activity = parseFloat(d.activity);
-          if ([3, 4, 5].includes(d.meals)) state.meals = d.meals;
-          if (typeof d.workoutCarbFocus === 'boolean') state.workoutCarbFocus = d.workoutCarbFocus;
-          if (d.paceKg) state.paceKg = parseFloat(d.paceKg);
-          if (d.macros) state.macros = { ...state.macros, ...d.macros };
-          if (d.scratch) state.scratch = { ...state.scratch, ...d.scratch };
-          if (d.workoutFilter) state.workoutFilter = { ...state.workoutFilter, ...d.workoutFilter };
-          if (Array.isArray(d.session)) state.session = d.session;
-          if (Array.isArray(d.history)) state.history = d.history;
-          if (Array.isArray(d.recentScans)) state.recentScans = d.recentScans.slice(0, 12);
-
-          if (d.inputs) {
-            const map = {
-              age: 'input-age', weight: 'input-weight', heightCm: 'input-height-cm',
-              heightFt: 'input-height-ft', heightIn: 'input-height-in', neck: 'input-neck',
-              waist: 'input-waist', hip: 'input-hip', targetWeight: 'input-target-weight'
-            };
-            Object.entries(map).forEach(([k, id]) => {
-              if (d.inputs[k] !== undefined && el(id)) el(id).value = d.inputs[k];
-            });
-          }
-          if (el('input-activity')) el('input-activity').value = String(state.activity);
-          if (el('toggle-workout-carbs')) el('toggle-workout-carbs').checked = state.workoutCarbFocus;
-          if (el('toggle-gym-friendly')) el('toggle-gym-friendly').checked = Boolean(state.workoutFilter.pfOnly);
-          if (el('workout-equip')) el('workout-equip').value = state.workoutFilter.equip || 'All';
-          if (el('workout-search')) el('workout-search').value = state.workoutFilter.query || '';
-        } catch (_) {}
+      function getMetricInputs() {
+        const age = Math.max(15, parseFloat(el('input-age')?.value) || 28);
+        let weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg;
+        if (state.unit === 'metric') {
+          weightKg = Math.max(20, parseFloat(el('input-weight')?.value) || 78);
+          heightCm = Math.max(100, parseFloat(el('input-height-cm')?.value) || 178);
+          neckCm = Math.max(15, parseFloat(el('input-neck')?.value) || 38);
+          waistCm = Math.max(40, parseFloat(el('input-waist')?.value) || 84);
+          hipCm = Math.max(50, parseFloat(el('input-hip')?.value) || 96);
+          targetWeightKg = Math.max(20, parseFloat(el('input-target-weight')?.value) || weightKg);
+        } else {
+          const lbs = Math.max(40, parseFloat(el('input-weight')?.value) || 172);
+          const ft = parseFloat(el('input-height-ft')?.value) || 5;
+          const inc = parseFloat(el('input-height-in')?.value) || 10;
+          weightKg = lbs * 0.45359237;
+          heightCm = ((ft * 12) + inc) * 2.54;
+          neckCm = (parseFloat(el('input-neck')?.value) || 15) * 2.54;
+          waistCm = (parseFloat(el('input-waist')?.value) || 33) * 2.54;
+          hipCm = (parseFloat(el('input-hip')?.value) || 38) * 2.54;
+          targetWeightKg = (parseFloat(el('input-target-weight')?.value) || lbs) * 0.45359237;
+        }
+        return { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg };
       }
 
       function populatePaceOptions() {
         const select = el('input-pace');
         if (!select) return;
         const opts = state.unit === 'metric'
-          ? [[0.25, '0.25 kg / week'], [0.5, '0.50 kg / week'], [0.75, '0.75 kg / week'], [1.0, '1.00 kg / week']]
-          : [[0.226796, '0.5 lb / week'], [0.453592, '1.0 lb / week'], [0.680389, '1.5 lb / week'], [0.907185, '2.0 lb / week']];
-        select.innerHTML = opts.map(([kg, lbl]) => `<option value="${kg}" ${Math.abs(kg - state.paceKg) < 0.06 ? 'selected' : ''}>${lbl}</option>`).join('');
+          ? [
+              { kg: 0.25, label: '0.25 kg / wk' },
+              { kg: 0.5, label: '0.50 kg / wk' },
+              { kg: 0.75, label: '0.75 kg / wk' },
+              { kg: 1.0, label: '1.00 kg / wk' }
+            ]
+          : [
+              { kg: 0.226796, label: '0.5 lb / wk' },
+              { kg: 0.453592, label: '1.0 lb / wk' },
+              { kg: 0.680389, label: '1.5 lb / wk' },
+              { kg: 0.907185, label: '2.0 lb / wk' }
+            ];
+        select.innerHTML = opts.map((o) => `<option value="${o.kg}" ${Math.abs(o.kg - state.paceKg) < 0.06 ? 'selected' : ''}>${o.label}</option>`).join('');
         state.paceKg = parseFloat(select.value) || 0.5;
       }
 
-      function switchTab(tabName) {
-        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
-        document.querySelectorAll('.tab-btn').forEach((b) => {
-          const span = b.dataset.tab === 'workouts' ? 'col-span-2 sm:col-span-1 ' : '';
-          b.className = b.dataset.tab === tabName
-            ? `tab-btn ${span}min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm text-center truncate`
-            : `tab-btn ${span}min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate`;
-        });
+      function syncUnitLabels() {
+        const imp = state.unit === 'imperial';
+        el('height-metric-group')?.classList.toggle('hidden', imp);
+        el('height-imperial-group')?.classList.toggle('hidden', !imp);
+        if (el('unit-badge')) el('unit-badge').textContent = imp ? 'ft/in / lbs' : 'cm / kg';
+        document.querySelectorAll('.weight-unit').forEach((s) => (s.textContent = imp ? 'lbs' : 'kg'));
+        document.querySelectorAll('.length-unit').forEach((s) => (s.textContent = imp ? 'in' : 'cm'));
+        el('btn-imperial')?.classList.toggle('bg-indigo-600', imp);
+        el('btn-imperial')?.classList.toggle('text-white', imp);
+        el('btn-metric')?.classList.toggle('bg-indigo-600', !imp);
+        el('btn-metric')?.classList.toggle('text-white', !imp);
+        el('hip-group')?.classList.toggle('hidden', state.sex !== 'female');
       }
 
-      function syncToggleStyles() {
-        const isImp = state.unit === 'imperial';
-        el('height-metric-group')?.classList.toggle('hidden', isImp);
-        el('height-imperial-group')?.classList.toggle('hidden', !isImp);
-        setText('unit-badge', isImp ? 'ft/in / lbs' : 'cm / kg');
-        document.querySelectorAll('.weight-unit').forEach((s) => { s.textContent = isImp ? 'lbs' : 'kg'; });
-        document.querySelectorAll('.length-unit').forEach((s) => { s.textContent = isImp ? 'in' : 'cm'; });
-        if (el('btn-imperial')) el('btn-imperial').className = isImp ? 'px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm' : 'px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400';
-        if (el('btn-metric')) el('btn-metric').className = !isImp ? 'px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm' : 'px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400';
-
-        const isFemale = state.sex === 'female';
-        el('hip-group')?.classList.toggle('hidden', !isFemale);
-        const activeSex = 'py-2.5 px-3 rounded-xl border text-sm font-semibold border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300';
-        const idleSex = 'py-2.5 px-3 rounded-xl border text-sm font-semibold border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400';
-        if (el('btn-male')) el('btn-male').className = !isFemale ? activeSex : idleSex;
-        if (el('btn-female')) el('btn-female').className = isFemale ? activeSex : idleSex;
-
-        document.querySelectorAll('.goal-btn').forEach((b) => {
-          b.className = b.dataset.goal === state.goal
-            ? 'goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold text-center border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
-            : 'goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold text-center border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400';
-        });
-        document.querySelectorAll('.day-btn').forEach((b) => {
-          b.className = b.dataset.day === state.dayMode
-            ? 'day-btn py-2 px-2 rounded-xl border text-xs font-semibold border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
-            : 'day-btn py-2 px-2 rounded-xl border text-xs font-semibold border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400';
-        });
-        document.querySelectorAll('.meal-count-btn').forEach((b) => {
-          b.className = parseInt(b.dataset.meals, 10) === state.meals
-            ? 'meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm'
-            : 'meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400';
-        });
-      }
-
-      function getMetricValues() {
-        const age = parseFloat(el('input-age')?.value) || 28;
-        if (state.unit === 'metric') {
-          const weightKg = parseFloat(el('input-weight')?.value) || 0;
-          return {
-            age, weightKg,
-            heightCm: parseFloat(el('input-height-cm')?.value) || 0,
-            neckCm: parseFloat(el('input-neck')?.value) || 0,
-            waistCm: parseFloat(el('input-waist')?.value) || 0,
-            hipCm: parseFloat(el('input-hip')?.value) || 0,
-            targetWeightKg: parseFloat(el('input-target-weight')?.value) || weightKg
-          };
-        }
-        const lbs = parseFloat(el('input-weight')?.value) || 0;
-        const ft = parseFloat(el('input-height-ft')?.value) || 0;
-        const inc = parseFloat(el('input-height-in')?.value) || 0;
-        return {
-          age, weightKg: lbs * 0.45359237,
-          heightCm: ((ft * 12) + inc) * 2.54,
-          neckCm: (parseFloat(el('input-neck')?.value) || 0) * 2.54,
-          waistCm: (parseFloat(el('input-waist')?.value) || 0) * 2.54,
-          hipCm: (parseFloat(el('input-hip')?.value) || 0) * 2.54,
-          targetWeightKg: (parseFloat(el('input-target-weight')?.value) || lbs) * 0.45359237
-        };
-      }
-
-      function getBmiCategory(bmi) {
-        if (bmi < 18.5) return { label: 'Underweight', classes: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' };
-        if (bmi < 25)   return { label: 'Normal',      classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
-        if (bmi < 30)   return { label: 'Overweight',  classes: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
-        return                 { label: 'Obese',       classes: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
-      }
-
-      function calculateNavyBF(sex, h, n, w, hp) {
-        if (h <= 0 || n <= 0 || w <= 0) return null;
-        let bf = null;
-        if (sex === 'male') {
-          if (w <= n) return null;
-          bf = 495 / (1.0324 - 0.19077 * Math.log10(w - n) + 0.15456 * Math.log10(h)) - 450;
-        } else {
-          if (hp <= 0 || (w + hp) <= n) return null;
-          bf = 495 / (1.29579 - 0.35004 * Math.log10(w + hp - n) + 0.22100 * Math.log10(h)) - 450;
-        }
-        return (isFinite(bf) && bf >= 2 && bf <= 70) ? bf : null;
-      }
-
-      function getBfCategory(bf, sex) {
-        const c = sex === 'male' ? [6, 14, 18, 25] : [14, 21, 25, 32];
-        if (bf < c[0]) return { label: 'Essential', classes: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' };
-        if (bf < c[1]) return { label: 'Athlete',   classes: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' };
-        if (bf < c[2]) return { label: 'Fitness',   classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
-        if (bf < c[3]) return { label: 'Average',   classes: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
-        return                 { label: 'Obese',     classes: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
-      }
-
-      function updateDonut(p, c, f) {
-        const circ = 2 * Math.PI * 38;
-        const pLen = (p / 100) * circ;
-        const cLen = (c / 100) * circ;
-        const fLen = (f / 100) * circ;
+      function updateDonut(pPct, cPct, fPct) {
+        const r = 38;
+        const circ = 2 * Math.PI * r;
+        const pLen = (pPct / 100) * circ;
+        const cLen = (cPct / 100) * circ;
+        const fLen = (fPct / 100) * circ;
         el('donut-protein')?.setAttribute('stroke-dasharray', `${pLen} ${circ}`);
         el('donut-protein')?.setAttribute('stroke-dashoffset', '0');
         el('donut-carbs')?.setAttribute('stroke-dasharray', `${cLen} ${circ}`);
@@ -1055,11 +1139,65 @@
         el('donut-fats')?.setAttribute('stroke-dashoffset', `${-(pLen + cLen)}`);
       }
 
+      function renderScratchpad(targetCal, targetP, targetC, targetF, targetFib) {
+        const s = state.scratch;
+        if (el('scratch-cal')) el('scratch-cal').value = s.cal;
+        if (el('scratch-p')) el('scratch-p').value = s.p;
+        if (el('scratch-c')) el('scratch-c').value = s.c;
+        if (el('scratch-f')) el('scratch-f').value = s.f;
+        if (el('scratch-fib')) el('scratch-fib').value = s.fib;
+
+        const rows = [
+          { label: 'Calories', val: s.cal, goal: targetCal, unit: 'kcal', color: 'bg-indigo-500' },
+          { label: 'Protein', val: s.p, goal: targetP, unit: 'g', color: 'bg-blue-500' },
+          { label: 'Carbs', val: s.c, goal: targetC, unit: 'g', color: 'bg-emerald-500' },
+          { label: 'Fats', val: s.f, goal: targetF, unit: 'g', color: 'bg-amber-500' },
+          { label: 'Fiber', val: s.fib, goal: targetFib, unit: 'g', color: 'bg-violet-500' }
+        ];
+        const container = el('scratch-bars');
+        if (!container) return;
+        container.innerHTML = rows.map((r) => {
+          const pct = Math.min(100, Math.max(0, (r.val / Math.max(1, r.goal)) * 100));
+          const rem = Math.round(r.goal - r.val);
+          return `<div>
+            <div class="flex justify-between mb-0.5">
+              <span class="font-semibold">${r.label}: ${fmt(r.val)} / ${fmt(r.goal)} ${r.unit}</span>
+              <span class="text-stone-500 dark:text-slate-400">${rem >= 0 ? `${fmt(rem)} left` : `${fmt(Math.abs(rem))} over`}</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-stone-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full ${r.color}" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderPantry() {
+        const q = (el('pantry-search')?.value || '').trim().toLowerCase();
+        const items = state.pantry.filter((item) => !q || item.name.toLowerCase().includes(q));
+        const box = el('pantry-list');
+        if (!box) return;
+        if (!items.length) {
+          box.innerHTML = '<div class="text-xs text-stone-500 dark:text-slate-400 col-span-2">No saved pantry foods yet. Scan an item to save it.</div>';
+          return;
+        }
+        box.innerHTML = items.map((item) => `
+          <div class="rounded-xl border border-[#e5e2dc] dark:border-slate-800 p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${esc(item.name)}</div>
+              <div class="text-[11px] text-stone-500 dark:text-slate-400">${fmt(item.cal)} kcal · P ${item.p}g · C ${item.c}g · F ${item.f}g</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button type="button" data-pantry-add="${esc(item.id)}" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold">+Log</button>
+              <button type="button" data-pantry-del="${esc(item.id)}" class="px-2 py-1 rounded bg-stone-200 dark:bg-slate-800">×</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
       function renderMealSplit(totalCal, totalP, totalC, totalF) {
         const grid = el('meal-split-grid');
         if (!grid) return;
         const n = state.meals;
-        grid.className = n === 3 ? 'grid grid-cols-1 sm:grid-cols-3 gap-3' : n === 5 ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3';
         let weights = Array(n).fill(1 / n);
         let labels = Array.from({ length: n }, (_, i) => `Meal ${i + 1}`);
         if (state.workoutCarbFocus) {
@@ -1071,428 +1209,377 @@
           const mP = Math.round(totalP / n);
           const mF = Math.round(totalF / n);
           const mC = Math.round(totalC * weights[i]);
-          const mCal = mP * 4 + mC * 4 + mF * 9;
-          return `
-            <div class="rounded-xl p-3.5 border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold">${labels[i]}</span>
-                <span class="text-[11px] text-slate-500">${fmt(mCal)} kcal</span>
-              </div>
-              <div class="grid grid-cols-3 gap-1.5 text-center">
-                <div class="rounded-lg bg-white dark:bg-slate-900 py-1.5"><div class="text-[10px] text-blue-500 font-semibold">P</div><div class="text-xs font-bold">${mP}g</div></div>
-                <div class="rounded-lg bg-white dark:bg-slate-900 py-1.5"><div class="text-[10px] text-emerald-500 font-semibold">C</div><div class="text-xs font-bold">${mC}g</div></div>
-                <div class="rounded-lg bg-white dark:bg-slate-900 py-1.5"><div class="text-[10px] text-amber-500 font-semibold">F</div><div class="text-xs font-bold">${mF}g</div></div>
-              </div>
+          const mCal = (mP * 4) + (mC * 4) + (mF * 9);
+          return `<div class="rounded-xl border border-[#e5e2dc] dark:border-slate-800 p-3.5 bg-stone-50/70 dark:bg-slate-800/40">
+            <div class="flex justify-between text-xs font-bold mb-2"><span>${labels[i]}</span><span>${fmt(mCal)} kcal</span></div>
+            <div class="grid grid-cols-3 gap-1 text-center text-xs">
+              <div class="rounded bg-white dark:bg-slate-900 py-1"><span class="text-blue-500 font-bold">P</span> ${mP}g</div>
+              <div class="rounded bg-white dark:bg-slate-900 py-1"><span class="text-emerald-500 font-bold">C</span> ${mC}g</div>
+              <div class="rounded bg-white dark:bg-slate-900 py-1"><span class="text-amber-500 font-bold">F</span> ${mF}g</div>
             </div>
-          `;
+          </div>`;
         }).join('');
       }
 
       function renderWorkouts() {
-        const chips = el('muscle-chips');
-        if (chips) {
-          chips.innerHTML = ['All', ...MUSCLE_GROUPS].map((m) => `
-            <button type="button" data-muscle="${m}" class="muscle-btn px-3 py-1.5 rounded-full text-xs font-semibold ${state.workoutFilter.muscle === m ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${m}</button>
-          `).join('');
-        }
-        const q = (state.workoutFilter.query || '').trim().toLowerCase();
-        const eq = state.workoutFilter.equip || 'All';
+        const activeSplit = state.workoutFilter.split || 'all';
+        document.querySelectorAll('.split-filter-btn').forEach((b) => {
+          const active = b.dataset.splitFilter === activeSplit;
+          b.className = active
+            ? 'split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+            : 'split-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-slate-300';
+        });
+
+        const q = (el('filter-search')?.value || '').trim().toLowerCase();
         const filtered = EXERCISES.filter((ex) => {
           if (state.workoutFilter.muscle !== 'All' && ex.muscle !== state.workoutFilter.muscle) return false;
-          if (eq !== 'All' && ex.equip !== eq) return false;
+          if (state.workoutFilter.equip !== 'All' && ex.equip !== state.workoutFilter.equip) return false;
+          if (activeSplit !== 'all' && !(ex.splits || []).includes(activeSplit)) return false;
           if (state.workoutFilter.pfOnly && !ex.pf) return false;
-          if (q && !`${ex.name} ${ex.muscle} ${ex.target} ${ex.equip} ${ex.cue}`.toLowerCase().includes(q)) return false;
+          if (q && !ex.name.toLowerCase().includes(q) && !ex.muscle.toLowerCase().includes(q)) return false;
           return true;
         });
-        const grouped = {};
-        filtered.forEach((ex) => { (grouped[ex.muscle] = grouped[ex.muscle] || []).push(ex); });
-        const catalog = el('workout-catalog');
-        if (catalog) {
-          const keys = Object.keys(grouped);
-          catalog.innerHTML = !keys.length
-            ? '<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-500">No matching exercises.</div>'
-            : keys.map((muscle) => `
-              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-                <h3 class="text-base font-bold">${muscle}</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  ${grouped[muscle].map((ex) => {
-                    const pinned = state.session.some((s) => s.id === ex.id);
-                    return `
-                      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3.5 flex flex-col justify-between gap-2">
-                        <div>
-                          <div class="flex items-start justify-between gap-2">
-                            <div class="font-bold text-sm">${esc(ex.name)}</div>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">${ex.equip}</span>
-                          </div>
-                          <div class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5">${ex.target} · ${ex.sets}</div>
-                          <p class="text-xs text-slate-500 mt-1">${esc(ex.cue)}</p>
-                        </div>
-                        <button type="button" data-pin="${ex.id}" class="self-start px-3 py-1.5 rounded-lg text-xs font-semibold ${pinned ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700'}">${pinned ? 'In Session' : '+ Add to Session'}</button>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
+
+        if (el('catalog-count')) el('catalog-count').textContent = `${filtered.length} lifts`;
+        const cat = el('exercise-catalog');
+        if (cat) {
+          cat.innerHTML = filtered.map((ex, idx) => {
+            const mem = state.exerciseMemory[ex.id];
+            const badges = (ex.splits || []).map((sp) =>
+              `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">${esc(sp)}</span>`
+            ).join('');
+            return `<div class="stagger-item rounded-xl border border-[#e5e2dc] dark:border-slate-800 p-3 flex items-start justify-between gap-2" style="animation-delay:${Math.min(idx * 12, 180)}ms">
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">${esc(ex.name)}</div>
+                <div class="text-[11px] text-stone-500 dark:text-slate-400">${ex.muscle} · ${ex.equip} · ${ex.sets}</div>
+                <div class="flex flex-wrap gap-1 mt-1.5">${badges}</div>
+                ${mem ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1">PR: ${mem.weight}×${mem.reps}</div>` : ''}
               </div>
-            `).join('');
-        }
-        setText('session-count', String(state.session.length));
-        const sessionList = el('session-list');
-        if (sessionList) {
-          sessionList.innerHTML = !state.session.length
-            ? '<p class="text-xs text-slate-500">No exercises pinned yet.</p>'
-            : state.session.map((item, idx) => {
-              const ex = EXERCISES.find((e) => e.id === item.id);
-              if (!ex) return '';
-              return `
-                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div><span class="font-bold text-xs sm:text-sm">${esc(ex.name)}</span><span class="text-xs text-slate-500 ml-2">${ex.sets}</span></div>
-                  <div class="flex items-center gap-1.5">
-                    ${[0, 1, 2].map((sIdx) => `<button type="button" data-set="${idx}:${sIdx}" class="px-2 py-1 rounded-lg text-[11px] font-bold border ${item.setsDone[sIdx] ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-200 dark:border-slate-700'}">Set ${sIdx + 1}</button>`).join('')}
-                    <button type="button" data-rem-session="${idx}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 dark:text-rose-400">Remove</button>
-                  </div>
-                </div>
-              `;
-            }).join('');
-        }
-      }
-
-      function renderHistory() {
-        const chart = el('history-chart');
-        const list = el('history-list');
-        if (!chart || !list) return;
-        const unitLabel = state.unit === 'metric' ? 'kg' : 'lbs';
-        const toDisp = (kg) => state.unit === 'metric' ? kg : kg / 0.45359237;
-
-        if (state.history.length >= 2) {
-          const pts = state.history.slice(-12).map((h) => toDisp(h.weightKg));
-          const min = Math.min(...pts);
-          const max = Math.max(...pts);
-          const span = Math.max(0.5, max - min);
-          const coords = pts.map((v, i) => {
-            const x = (i / (pts.length - 1)) * 300;
-            const y = 70 - ((v - min) / span) * 55;
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
-          }).join(' ');
-          chart.innerHTML = `<svg viewBox="0 0 300 80" class="w-full h-24"><polyline fill="none" stroke="#6366f1" stroke-width="2.5" points="${coords}" /></svg>`;
-        } else {
-          chart.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Add at least 2 check-ins to draw a trend chart.</p>';
+              <button type="button" data-pin-ex="${ex.id}" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold shrink-0">Pin</button>
+            </div>`;
+          }).join('');
         }
 
-        list.innerHTML = !state.history.length
-          ? '<p class="text-xs text-slate-500">No check-ins logged yet.</p>'
-          : state.history.map((h, i) => `
-            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2 flex items-center justify-between text-xs">
-              <div><strong>${esc(h.date)}</strong> · ${toDisp(h.weightKg).toFixed(1)} ${unitLabel}${h.bf ? ` · ${h.bf}% BF` : ''}${h.adherence ? ` · ${h.adherence}%` : ''}</div>
-              <button type="button" data-del-hist="${i}" class="text-rose-600 dark:text-rose-400 font-semibold">Delete</button>
-            </div>
-          `).join('');
-      }
-
-      // Scanner + Open Food Facts
-      function normalizeProduct(code, p) {
-        const n = p.nutriments || {};
-        const kcal100 = Number(n['energy-kcal_100g'] ?? (n['energy-kj_100g'] ? Number(n['energy-kj_100g']) / 4.184 : 0)) || 0;
-        const kcalServ = Number(n['energy-kcal_serving'] ?? (n['energy-kj_serving'] ? Number(n['energy-kj_serving']) / 4.184 : 0)) || 0;
-        const na100 = n.sodium_100g != null ? Number(n.sodium_100g) * 1000 : (n.salt_100g != null ? Number(n.salt_100g) * 400 : 0);
-        const naServ = n.sodium_serving != null ? Number(n.sodium_serving) * 1000 : (n.salt_serving != null ? Number(n.salt_serving) * 400 : 0);
-        return {
-          code,
-          name: p.product_name || 'Unknown Product',
-          brand: p.brands || 'Generic',
-          servingSize: p.serving_size || '100g',
-          image: p.image_front_small_url || '',
-          nutriscore: (p.nutriscore_grade || '').toUpperCase(),
-          ecoscore: (p.ecoscore_grade || '').toUpperCase(),
-          hasServing: kcalServ > 0 || n.proteins_serving != null || n.carbohydrates_serving != null,
-          per100g: { kcal: kcal100, protein: Number(n.proteins_100g) || 0, carbs: Number(n.carbohydrates_100g) || 0, fat: Number(n.fat_100g) || 0, fiber: Number(n.fiber_100g) || 0, sugars: Number(n.sugars_100g) || 0, sodiumMg: na100 },
-          perServing: { kcal: kcalServ || kcal100, protein: Number(n.proteins_serving ?? n.proteins_100g) || 0, carbs: Number(n.carbohydrates_serving ?? n.carbohydrates_100g) || 0, fat: Number(n.fat_serving ?? n.fat_100g) || 0, fiber: Number(n.fiber_serving ?? n.fiber_100g) || 0, sugars: Number(n.sugars_serving ?? n.sugars_100g) || 0, sodiumMg: naServ || na100 }
-        };
-      }
-
-      function computeScaled() {
-        if (!activeProduct) return null;
-        const base = (scanBasis === 'serving' && activeProduct.hasServing) ? activeProduct.perServing : activeProduct.per100g;
-        const m = Math.max(0.1, Number(scanMultiplier) || 1);
-        return {
-          kcal: Math.round(base.kcal * m),
-          protein: Math.round(base.protein * m * 10) / 10,
-          carbs: Math.round(base.carbs * m * 10) / 10,
-          fat: Math.round(base.fat * m * 10) / 10,
-          fiber: Math.round(base.fiber * m * 10) / 10,
-          sugars: Math.round(base.sugars * m * 10) / 10,
-          sodiumMg: Math.round(base.sodiumMg * m)
-        };
-      }
-
-      function renderRecentScans() {
-        const box = el('recent-scans-list');
-        if (!box) return;
-        box.innerHTML = !state.recentScans.length
-          ? '<p class="text-xs text-slate-500">No recent barcodes scanned yet.</p>'
-          : state.recentScans.map((it, i) => `
-            <button type="button" data-recent="${i}" class="w-full text-left rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 px-3 py-2 flex items-center justify-between gap-2 hover:border-indigo-500">
-              <div class="min-w-0"><div class="text-xs font-bold truncate">${esc(it.name)}</div><div class="text-[10px] text-slate-500">${esc(it.brand)} · ${esc(it.code)}</div></div>
-              <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">${Math.round(it.perServing.kcal)} kcal · ${Math.round(it.perServing.protein)}g P</div>
-            </button>
-          `).join('');
-      }
-
-      function renderScannedProduct(resetOverrides = true) {
-        renderRecentScans();
-        if (!activeProduct) return;
-        el('scanner-result')?.classList.remove('hidden');
-        setText('scan-product-name', activeProduct.name);
-        setText('scan-product-meta', `${activeProduct.brand} · Serving: ${activeProduct.servingSize} · ${activeProduct.code}`);
-
-        const img = el('scan-image');
-        if (img) {
-          if (activeProduct.image) { img.src = activeProduct.image; img.classList.remove('hidden'); }
-          else { img.classList.add('hidden'); }
-        }
-        const ns = el('scan-nutriscore');
-        const es = el('scan-ecoscore');
-        if (ns) { if (activeProduct.nutriscore) { ns.textContent = `Nutri ${activeProduct.nutriscore}`; ns.classList.remove('hidden'); } else ns.classList.add('hidden'); }
-        if (es) { if (activeProduct.ecoscore) { es.textContent = `Eco ${activeProduct.ecoscore}`; es.classList.remove('hidden'); } else es.classList.add('hidden'); }
-
-        document.querySelectorAll('.scan-basis-btn').forEach((b) => {
-          b.className = b.dataset.basis === scanBasis ? 'scan-basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white' : 'scan-basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
-        });
-        document.querySelectorAll('.scan-mult-btn').forEach((b) => {
-          const act = Math.abs(parseFloat(b.dataset.mult) - scanMultiplier) < 0.01;
-          b.className = act ? 'scan-mult-btn px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white' : 'scan-mult-btn px-2 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700';
-        });
-        if (el('scan-mult-custom')) el('scan-mult-custom').value = String(scanMultiplier);
-
-        const s = computeScaled();
-        if (resetOverrides || !overrideValues) overrideValues = { kcal: s.kcal, pro: s.protein, carb: s.carbs, fat: s.fat };
-        if (el('override-kcal')) el('override-kcal').value = String(overrideValues.kcal);
-        if (el('override-pro')) el('override-pro').value = String(overrideValues.pro);
-        if (el('override-carb')) el('override-carb').value = String(overrideValues.carb);
-        if (el('override-fat')) el('override-fat').value = String(overrideValues.fat);
-        setText('scan-fiber', `${s.fiber}g`);
-        setText('scan-sugar', `${s.sugars}g`);
-        setText('scan-sodium', `${s.sodiumMg}mg`);
-      }
-
-      async function lookupBarcode(raw) {
-        const code = String(raw || '').replace(/\D+/g, '').trim();
-        if (!code) { showToast('Enter a valid UPC/EAN'); return; }
-        if (el('input-barcode')) el('input-barcode').value = code;
-        setText('scanner-status', `Looking up ${code}...`);
-        try {
-          const fields = 'product_name,brands,serving_size,nutriscore_grade,ecoscore_grade,nutriments,image_front_small_url';
-          let res = await fetch(`https://world.openfoodfacts.net/api/v2/product/${encodeURIComponent(code)}?fields=${fields}`);
-          let data = res.ok ? await res.json() : null;
-          if (!data || data.status !== 1 || !data.product) {
-            res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
-            data = res.ok ? await res.json() : null;
-          }
-          if (!data || data.status !== 1 || !data.product) {
-            setText('scanner-status', `Barcode ${code} not found. You can still enter values manually.`);
-            showToast('Barcode not found');
-            return;
-          }
-          activeProduct = normalizeProduct(code, data.product);
-          scanBasis = activeProduct.hasServing ? 'serving' : '100g';
-          scanMultiplier = 1;
-          overrideValues = null;
-          state.recentScans = [activeProduct, ...state.recentScans.filter((r) => r.code !== code)].slice(0, 12);
-          saveProfile();
-          renderScannedProduct(true);
-          setText('scanner-status', `Loaded ${activeProduct.name}`);
-        } catch (_) {
-          setText('scanner-status', 'Lookup failed (check network/HTTPS).');
-          showToast('Lookup failed');
-        }
-      }
-
-      async function decodeImageFile(file) {
-        if ('BarcodeDetector' in window) {
-          try {
-            const bitmap = await createImageBitmap(file);
-            const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'] });
-            const codes = await det.detect(bitmap);
-            if (codes && codes.length && codes[0].rawValue) return codes[0].rawValue;
-          } catch (_) {}
-        }
-        if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-          try {
-            const reader = new window.ZXing.BrowserMultiFormatReader();
-            const url = URL.createObjectURL(file);
-            const res = await reader.decodeFromImageUrl(url);
-            URL.revokeObjectURL(url);
-            if (res && res.getText) return res.getText();
-          } catch (_) {}
-        }
-        return null;
-      }
-
-      async function startCamera() {
-        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-          setText('scanner-status', 'Camera requires HTTPS or localhost.');
-          return;
-        }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          setText('scanner-status', 'Camera API unavailable. Use photo upload or UPC.');
-          return;
-        }
-        try {
-          stopCamera();
-          scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
-          const vid = el('scanner-video');
-          if (!vid) return;
-          vid.srcObject = scanStream;
-          vid.classList.remove('hidden');
-          await vid.play();
-          el('btn-stop-camera')?.classList.remove('hidden');
-
-          if ('BarcodeDetector' in window) {
-            const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'] });
-            setText('scanner-status', 'Scanning live rear camera (BarcodeDetector)...');
-            const tick = async () => {
-              if (!scanStream) return;
-              try {
-                const codes = await det.detect(vid);
-                if (codes && codes.length && codes[0].rawValue) {
-                  stopCamera();
-                  lookupBarcode(codes[0].rawValue);
-                  return;
-                }
-              } catch (_) {}
-              scanRafId = requestAnimationFrame(tick);
-            };
-            scanRafId = requestAnimationFrame(tick);
-          } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-            setText('scanner-status', 'Scanning live rear camera (ZXing)...');
-            zxingReader = new window.ZXing.BrowserMultiFormatReader();
-            zxingReader.decodeFromVideoElement(vid, (res) => {
-              if (res && res.getText && scanStream) {
-                const code = res.getText();
-                stopCamera();
-                lookupBarcode(code);
-              }
-            });
+        const sess = el('session-list');
+        if (sess) {
+          if (!state.session.length) {
+            sess.innerHTML = '<div class="text-xs text-stone-500 dark:text-slate-400">No exercises pinned. Click a Split preset or Pin lifts below.</div>';
           } else {
-            setText('scanner-status', 'Live scan unavailable here. Use photo upload or UPC.');
+            sess.innerHTML = state.session.map((row, idx) => {
+              const ex = EXERCISES.find((e) => e.id === row.id);
+              if (!ex) return '';
+              const mem = state.exerciseMemory[ex.id];
+              const w = row.weight ?? mem?.weight ?? 0;
+              const r = row.reps ?? mem?.reps ?? 10;
+              return `<div class="rounded-xl border border-[#e5e2dc] dark:border-slate-800 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-bold">${esc(ex.name)}</div>
+                  <div class="text-[11px] text-stone-500 dark:text-slate-400">${mem ? `Beat last: >${mem.weight}×${mem.reps}` : ex.sets}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" data-sess-w="${idx}" value="${w}" placeholder="Wt" class="w-16 px-2 py-1 rounded border text-xs font-bold" />
+                  <input type="number" data-sess-r="${idx}" value="${r}" placeholder="Reps" class="w-14 px-2 py-1 rounded border text-xs font-bold" />
+                  ${[0, 1, 2].map((si) => `<button type="button" data-sess-set="${idx}:${si}" class="px-2 py-1 rounded font-bold ${row.setsDone?.[si] ? 'bg-emerald-600 text-white' : 'bg-stone-200 dark:bg-slate-800'}">S${si + 1}</button>`).join('')}
+                  <button type="button" data-sess-rm="${idx}" class="px-2 py-1 rounded bg-rose-500/15 text-rose-500 font-bold">×</button>
+                </div>
+              </div>`;
+            }).join('');
           }
-        } catch (_) {
-          setText('scanner-status', 'Camera permission denied. Use photo upload or UPC.');
+        }
+      }
+
+      function renderHistoryModal() {
+        const h = state.history;
+        const last7 = h.slice(-7);
+        const avgCal = last7.length ? Math.round(last7.reduce((a, b) => a + (b.cal || 0), 0) / last7.length) : 0;
+        const avgP = last7.length ? Math.round(last7.reduce((a, b) => a + (b.p || 0), 0) / last7.length) : 0;
+        const deltaW = last7.length >= 2 ? (last7[last7.length - 1].weight - last7[0].weight).toFixed(1) : '0.0';
+        if (el('history-rollup')) {
+          el('history-rollup').innerHTML = `
+            <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 p-3"><div class="opacity-70">7d Avg Kcal</div><strong class="text-sm">${fmt(avgCal)}</strong></div>
+            <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 p-3"><div class="opacity-70">7d Avg Prot</div><strong class="text-sm">${avgP}g</strong></div>
+            <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 p-3"><div class="opacity-70">7d Wt Δ</div><strong class="text-sm">${deltaW}</strong></div>
+            <div class="rounded-xl bg-stone-50 dark:bg-slate-800/60 p-3"><div class="opacity-70">Check-ins</div><strong class="text-sm">${h.length}</strong></div>
+          `;
+        }
+        const svg = el('history-svg');
+        if (svg) {
+          if (h.length < 2) {
+            svg.innerHTML = '<text x="200" y="60" text-anchor="middle" fill="#64748b" font-size="12">Log 2+ check-ins to render trend</text>';
+          } else {
+            const pts = h.slice(-14).map((x) => Number(x.weight) || 0);
+            const min = Math.min(...pts) - 1;
+            const max = Math.max(...pts) + 1;
+            const coords = pts.map((v, i) => {
+              const x = (i / (pts.length - 1)) * 370 + 15;
+              const y = 95 - ((v - min) / Math.max(0.1, max - min)) * 75;
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            svg.innerHTML = `<polyline fill="none" stroke="#6366f1" stroke-width="3" points="${coords}" />`;
+          }
+        }
+        if (el('history-list')) {
+          el('history-list').innerHTML = h.slice().reverse().map((row) =>
+            `<div class="rounded-lg border border-[#e5e2dc] dark:border-slate-800 px-3 py-2 flex justify-between"><span>${esc(row.date)} · ${row.weight} wt</span><span>${fmt(row.cal)} kcal · P ${row.p}g</span></div>`
+          ).join('') || '<div class="text-stone-500">No entries yet.</div>';
         }
       }
 
       function recalculate() {
-        syncToggleStyles();
-        const { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg } = getMetricValues();
+        syncUnitLabels();
+        const { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg } = getMetricInputs();
         const heightM = heightCm / 100;
-        const bmr = Math.max(0, (10 * weightKg) + (6.25 * heightCm) - (5 * age) + (state.sex === 'male' ? 5 : -161));
-        const tdee = bmr * state.activity;
-        const targetCalories = Math.max(1200, Math.round((tdee + GOAL_OFFSETS[state.goal]) * (DAY_MULT[state.dayMode] || 1)));
 
-        setText('out-bmr', fmt(bmr));
-        setText('out-tdee', fmt(tdee));
-        setText('out-target-cal', fmt(targetCalories));
-        setText('donut-cal-total', fmt(targetCalories));
-        setText('badge-goal', `${GOAL_LABELS[state.goal]} · ${state.dayMode}`);
-        setText('table-goal-label', GOAL_LABELS[state.goal]);
+        let bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) + (state.sex === 'male' ? 5 : -161);
+        bmr = Math.max(0, bmr);
+        const tdee = bmr * state.activity;
+        const dayMod = state.dayType === 'training' ? 150 : -150;
+        const targetCalories = Math.max(1200, Math.round(tdee + GOAL_OFFSETS[state.goal] + dayMod));
+
+        if (el('out-bmr')) el('out-bmr').textContent = fmt(bmr);
+        if (el('out-tdee')) el('out-tdee').textContent = fmt(tdee);
+        if (el('out-target-cal')) el('out-target-cal').textContent = fmt(targetCalories);
+        if (el('donut-cal-total')) el('donut-cal-total').textContent = fmt(targetCalories);
+        if (el('badge-goal')) el('badge-goal').textContent = `${GOAL_LABELS[state.goal]} · ${state.dayType === 'training' ? 'Train' : 'Rest'}`;
+        if (el('table-goal-label')) el('table-goal-label').textContent = GOAL_LABELS[state.goal];
 
         const bmi = heightM > 0 ? weightKg / (heightM * heightM) : 0;
-        const bmiCat = getBmiCategory(bmi);
-        setText('out-bmi', bmi > 0 ? bmi.toFixed(1) : '—');
-        const bmiBadge = el('out-bmi-badge');
-        if (bmiBadge) { bmiBadge.textContent = bmi > 0 ? bmiCat.label : '—'; bmiBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${bmiCat.classes}`; }
-        if (el('bmi-marker')) el('bmi-marker').style.left = `${Math.min(100, Math.max(0, ((bmi - 15) / 25) * 100))}%`;
-
+        if (el('out-bmi')) el('out-bmi').textContent = bmi ? bmi.toFixed(1) : '—';
+        if (el('out-bmi-badge')) el('out-bmi-badge').textContent = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
         if (heightM > 0) {
-          const minI = 18.5 * heightM * heightM;
-          const maxI = 24.9 * heightM * heightM;
-          setText('out-ideal-weight', state.unit === 'metric' ? `${minI.toFixed(1)}–${maxI.toFixed(1)} kg` : `${(minI / 0.45359237).toFixed(0)}–${(maxI / 0.45359237).toFixed(0)} lbs`);
+          const minK = 18.5 * heightM * heightM;
+          const maxK = 24.9 * heightM * heightM;
+          if (el('out-ideal-weight')) {
+            el('out-ideal-weight').textContent = state.unit === 'metric'
+              ? `${minK.toFixed(0)}–${maxK.toFixed(0)} kg`
+              : `${Math.round(minK / 0.45359237)}–${Math.round(maxK / 0.45359237)} lbs`;
+          }
         }
 
-        const bf = calculateNavyBF(state.sex, heightCm, neckCm, waistCm, hipCm);
-        const bfBadge = el('out-bf-badge');
-        if (bf !== null) {
-          const bfCat = getBfCategory(bf, state.sex);
-          setText('out-bf', bf.toFixed(1));
-          if (bfBadge) { bfBadge.textContent = bfCat.label; bfBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${bfCat.classes}`; }
-          const fatKg = weightKg * (bf / 100);
-          const leanKg = weightKg - fatKg;
-          const u = state.unit === 'metric' ? 'kg' : 'lbs';
-          const dFat = state.unit === 'metric' ? fatKg : fatKg / 0.45359237;
-          const dLean = state.unit === 'metric' ? leanKg : leanKg / 0.45359237;
-          setText('out-lean-mass', `${dLean.toFixed(1)} ${u}`);
-          setText('out-fat-mass', `${dFat.toFixed(1)} ${u}`);
-          if (el('bf-lean-bar')) el('bf-lean-bar').style.width = `${Math.max(0, 100 - bf)}%`;
-          if (el('bf-fat-bar')) el('bf-fat-bar').style.width = `${Math.min(100, bf)}%`;
-        } else {
-          setText('out-bf', '—');
-          if (bfBadge) bfBadge.textContent = 'Check inputs';
-          setText('out-lean-mass', '—');
-          setText('out-fat-mass', '—');
+        let bf = null;
+        if (state.sex === 'male' && waistCm > neckCm) {
+          bf = 495 / (1.0324 - 0.19077 * Math.log10(waistCm - neckCm) + 0.15456 * Math.log10(heightCm)) - 450;
+        } else if (state.sex === 'female' && (waistCm + hipCm) > neckCm) {
+          bf = 495 / (1.29579 - 0.35004 * Math.log10(waistCm + hipCm - neckCm) + 0.221 * Math.log10(heightCm)) - 450;
+        }
+        if (bf && isFinite(bf) && bf > 2 && bf < 70) {
+          if (el('out-bf')) el('out-bf').textContent = bf.toFixed(1);
+          const leanKg = weightKg * (1 - bf / 100);
+          if (el('out-lean-mass')) {
+            el('out-lean-mass').textContent = state.unit === 'metric' ? `${leanKg.toFixed(1)} kg` : `${(leanKg / 0.45359237).toFixed(1)} lbs`;
+          }
+        } else if (el('out-bf')) {
+          el('out-bf').textContent = '—';
         }
 
-        const waterL = Math.max(1.5, (weightKg * 0.035) + Math.max(0, (state.activity - 1.2) * 1.25));
-        const waterOz = waterL * 33.814;
-        const waterCups = Math.max(1, Math.round(waterOz / 8));
-        if (state.unit === 'metric') {
-          setText('out-water-main', waterL.toFixed(1));
-          setText('out-water-unit', 'L/day');
-          setText('out-water-alt', `${Math.round(waterOz)} oz`);
-        } else {
-          setText('out-water-main', String(Math.round(waterOz)));
-          setText('out-water-unit', 'oz/day');
-          setText('out-water-alt', `${waterL.toFixed(1)} L`);
-        }
-        setText('out-water-cups', String(waterCups));
+        const pPct = state.macros.protein;
+        const cPct = state.macros.carbs;
+        const fPct = state.macros.fats;
+        const pG = Math.round((targetCalories * pPct / 100) / 4);
+        const cG = Math.round((targetCalories * cPct / 100) / 4);
+        const fG = Math.round((targetCalories * fPct / 100) / 9);
+        const fibG = Math.round((targetCalories / 1000) * 14);
 
-        const diff = targetWeightKg - weightKg;
-        if (Math.abs(diff) < 0.1) {
-          setText('timeline-direction-badge', 'At Goal');
-          setText('out-goal-date', 'Today!');
-          setText('out-goal-weeks', '0 weeks');
-          setText('out-goal-cal', `${fmt(tdee)} kcal`);
-        } else {
-          const isLosing = diff < 0;
-          setText('timeline-direction-badge', isLosing ? 'Lose Weight' : 'Gain Weight');
-          const pace = Math.max(0.1, state.paceKg);
-          const weeks = Math.abs(diff) / pace;
-          const days = Math.round(weeks * 7);
-          const dt = new Date();
-          dt.setDate(dt.getDate() + days);
-          setText('out-goal-date', dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
-          setText('out-goal-weeks', `${weeks.toFixed(1)} wks (${days} days)`);
-          const delta = (pace * 7700) / 7;
-          setText('out-goal-cal', `${fmt(Math.max(1200, isLosing ? tdee - delta : tdee + delta))} kcal`);
-        }
-
-        const { protein: pPct, carbs: cPct, fats: fPct } = state.macros;
-        const pGrams = Math.round((targetCalories * (pPct / 100)) / 4);
-        const cGrams = Math.round((targetCalories * (cPct / 100)) / 4);
-        const fGrams = Math.round((targetCalories * (fPct / 100)) / 9);
-        setText('out-protein-g', `${pGrams}g`);
-        setText('out-protein-meta', `${fmt(pGrams * 4)} kcal (${pPct}%)`);
-        setText('out-carbs-g', `${cGrams}g`);
-        setText('out-carbs-meta', `${fmt(cGrams * 4)} kcal (${cPct}%)`);
-        setText('out-fats-g', `${fGrams}g`);
-        setText('out-fats-meta', `${fmt(fGrams * 9)} kcal (${fPct}%)`);
-        if (el('slider-protein')) el('slider-protein').value = String(pPct);
-        if (el('slider-carbs')) el('slider-carbs').value = String(cPct);
-        if (el('slider-fats')) el('slider-fats').value = String(fPct);
-
-        setText('out-protein-ratio', weightKg > 0 ? (state.unit === 'metric' ? `${(pGrams / weightKg).toFixed(2)} g/kg` : `${(pGrams / (weightKg / 0.45359237)).toFixed(2)} g/lb`) : '—');
-        setText('out-fiber', `${Math.round((targetCalories / 1000) * 14)}g / day`);
+        if (el('out-protein-g')) el('out-protein-g').textContent = `${pG}g`;
+        if (el('out-protein-meta')) el('out-protein-meta').textContent = `(${pPct}%)`;
+        if (el('out-carbs-g')) el('out-carbs-g').textContent = `${cG}g`;
+        if (el('out-carbs-meta')) el('out-carbs-meta').textContent = `(${cPct}%)`;
+        if (el('out-fats-g')) el('out-fats-g').textContent = `${fG}g`;
+        if (el('out-fats-meta')) el('out-fats-meta').textContent = `(${fPct}%)`;
+        if (el('slider-protein')) el('slider-protein').value = pPct;
+        if (el('slider-carbs')) el('slider-carbs').value = cPct;
+        if (el('slider-fats')) el('slider-fats').value = fPct;
         updateDonut(pPct, cPct, fPct);
-        renderMealSplit(targetCalories, pGrams, cGrams, fGrams);
 
-        setText('scratch-cal-summary', `${fmt(state.scratch.cal)} / ${fmt(targetCalories)} kcal`);
-        setText('scratch-pro-summary', `${fmt(state.scratch.pro)} / ${pGrams}g`);
-        setText('scratch-water-summary', `${fmt(state.scratch.water)} / ${waterCups} cups`);
+        if (el('out-protein-ratio')) {
+          el('out-protein-ratio').textContent = state.unit === 'metric'
+            ? `${(pG / weightKg).toFixed(2)} g/kg`
+            : `${(pG / (weightKg / 0.45359237)).toFixed(2)} g/lb`;
+        }
+        if (el('out-fiber')) el('out-fiber').textContent = `${fibG}g / day`;
 
-        const tbody = el('comparison-tbody');
-        if (tbody) {
-          tbody.innerHTML = ACTIVITY_LEVELS.map((lvl) => {
+        const waterL = Math.max(1.5, weightKg * 0.035 + Math.max(0, (state.activity - 1.2) * 1.25));
+        const waterOz = waterL * 33.814;
+        if (el('out-water-main')) el('out-water-main').textContent = state.unit === 'metric' ? waterL.toFixed(1) : Math.round(waterOz);
+        if (el('out-water-unit')) el('out-water-unit').textContent = state.unit === 'metric' ? 'L/day' : 'oz/day';
+        if (el('out-water-cups')) el('out-water-cups').textContent = Math.round(waterOz / 8);
+        if (el('out-water-alt')) el('out-water-alt').textContent = state.unit === 'metric' ? `${Math.round(waterOz)} oz` : `${waterL.toFixed(1)} L`;
+
+        const diffKg = targetWeightKg - weightKg;
+        if (Math.abs(diffKg) < 0.1) {
+          if (el('timeline-direction-badge')) el('timeline-direction-badge').textContent = 'At Goal';
+          if (el('out-goal-date')) el('out-goal-date').textContent = 'Today';
+          if (el('out-goal-weeks')) el('out-goal-weeks').textContent = '0 wks';
+          if (el('out-goal-cal')) el('out-goal-cal').textContent = `${fmt(tdee)} kcal`;
+        } else {
+          const losing = diffKg < 0;
+          const weeks = Math.abs(diffKg) / Math.max(0.1, state.paceKg);
+          const dt = new Date();
+          dt.setDate(dt.getDate() + Math.round(weeks * 7));
+          if (el('timeline-direction-badge')) el('timeline-direction-badge').textContent = losing ? 'Lose' : 'Gain';
+          if (el('out-goal-date')) el('out-goal-date').textContent = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          if (el('out-goal-weeks')) el('out-goal-weeks').textContent = `${weeks.toFixed(1)} wks`;
+          const delta = (Math.max(0.1, state.paceKg) * 7700) / 7;
+          if (el('out-goal-cal')) el('out-goal-cal').textContent = `${fmt(Math.max(1200, losing ? tdee - delta : tdee + delta))} kcal`;
+        }
+
+        if (el('comparison-tbody')) {
+          el('comparison-tbody').innerHTML = ACTIVITY_LEVELS.map((lvl) => {
             const active = Math.abs(lvl.value - state.activity) < 0.001;
-            const rowTdee = bmr * lvl.value;
-            const rowTarget = Math.max(1200, Math.round((rowTdee + GOAL_OFFSETS[state.goal]) * (DAY_MULT[state.dayMode] || 1)));
-            const rp = Math.round((rowTarget * (pPct / 100)) / 4);
-            const rc = Math.round((rowTarget * (cPct / 100)) / 4);
-            const rf = Math.round((rowTarget * (
+            const rt = Math.max(1200, Math.round(bmr * lvl.value + GOAL_OFFSETS[state.goal] + dayMod));
+            return `<tr class="${active ? 'bg-indigo-50/70 dark:bg-indigo-500/10 font-semibold' : ''}">
+              <td class="py-2 pr-2">${lvl.name}</td>
+              <td class="py-2 px-1.5 text-right">${fmt(bmr * lvl.value)}</td>
+              <td class="py-2 px-1.5 text-right font-bold">${fmt(rt)}</td>
+              <td class="py-2 px-1.5 text-right text-blue-600 dark:text-blue-400">${Math.round(rt * pPct / 400)}g</td>
+              <td class="py-2 px-1.5 text-right text-emerald-600 dark:text-emerald-400">${Math.round(rt * cPct / 400)}g</td>
+              <td class="py-2 pl-1.5 text-right text-amber-600 dark:text-amber-400">${Math.round(rt * fPct / 900)}g</td>
+            </tr>`;
+          }).join('');
+        }
+
+        renderScratchpad(targetCalories, pG, cG, fG, fibG);
+        renderMealSplit(targetCalories, pG, cG, fG);
+        saveState();
+      }
+
+      // Barcode Scanner & Open Food Facts
+      function applyProduct(prod) {
+        const mult = parseFloat(el('scan-multiplier')?.value) || 1;
+        lastScanned = prod;
+        el('scan-product-card')?.classList.remove('hidden');
+        if (el('scan-prod-name')) el('scan-prod-name').textContent = prod.name || 'Scanned Item';
+        if (el('scan-prod-meta')) el('scan-prod-meta').textContent = `${prod.brand || 'Generic'} · ${prod.code || ''}`;
+        if (el('scan-cal')) el('scan-cal').textContent = Math.round((prod.cal || 0) * mult);
+        if (el('scan-p')) el('scan-p').textContent = Math.round((prod.p || 0) * mult);
+        if (el('scan-c')) el('scan-c').textContent = Math.round((prod.c || 0) * mult);
+        if (el('scan-f')) el('scan-f').textContent = Math.round((prod.f || 0) * mult);
+        if (el('scan-fib')) el('scan-fib').textContent = Math.round((prod.fib || 0) * mult);
+      }
+
+      async function lookupBarcode(code) {
+        const clean = String(code || '').replace(/\D/g, '');
+        if (!clean) return;
+        if (el('scanner-status')) el('scanner-status').textContent = `Looking up ${clean}...`;
+        try {
+          const res = await fetch(`https://world.openfoodfacts.net/api/v2/product/${clean}.json`);
+          const data = await res.json();
+          if (data.status !== 1 || !data.product) {
+            if (el('scanner-status')) el('scanner-status').textContent = 'Product not found. Try Name Search.';
+            return;
+          }
+          const n = data.product.nutriments || {};
+          applyProduct({
+            code: clean,
+            name: data.product.product_name || 'Unknown Food',
+            brand: data.product.brands || '',
+            cal: n['energy-kcal_serving'] ?? n['energy-kcal_100g'] ?? 0,
+            p: n.proteins_serving ?? n.proteins_100g ?? 0,
+            c: n.carbohydrates_serving ?? n.carbohydrates_100g ?? 0,
+            f: n.fat_serving ?? n.fat_100g ?? 0,
+            fib: n.fiber_serving ?? n.fiber_100g ?? 0
+          });
+          if (el('scanner-status')) el('scanner-status').textContent = 'Product loaded.';
+        } catch (_) {
+          if (el('scanner-status')) el('scanner-status').textContent = 'Lookup failed (network/CORS).';
+        }
+      }
+
+      async function searchFoodName(query) {
+        const q = String(query || '').trim();
+        if (!q) return;
+        if (el('scanner-status')) el('scanner-status').textContent = `Searching "${q}"...`;
+        try {
+          const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=6`);
+          const data = await res.json();
+          const list = el('search-results-list');
+          const prods = Array.isArray(data.products) ? data.products : [];
+          if (!list) return;
+          list.innerHTML = prods.map((p, i) => {
+            const nut = p.nutriments || {};
+            const item = {
+              code: p.code || `name-${i}`,
+              name: p.product_name || 'Item',
+              brand: p.brands || '',
+              cal: nut['energy-kcal_100g'] || 0,
+              p: nut.proteins_100g || 0,
+              c: nut.carbohydrates_100g || 0,
+              f: nut.fat_100g || 0,
+              fib: nut.fiber_100g || 0
+            };
+            return `<button type="button" data-pick-prod="${i}" class="w-full text-left px-3 py-2 rounded-lg border border-[#e5e2dc] dark:border-slate-800 hover:border-indigo-500 text-xs flex justify-between"><span class="truncate font-semibold">${esc(item.name)}</span><span>${Math.round(item.cal)} kcal</span></button>`;
+          }).join('');
+          list._items = prods.map((p) => {
+            const nut = p.nutriments || {};
+            return {
+              code: p.code || '',
+              name: p.product_name || 'Item',
+              brand: p.brands || '',
+              cal: nut['energy-kcal_100g'] || 0,
+              p: nut.proteins_100g || 0,
+              c: nut.carbohydrates_100g || 0,
+              f: nut.fat_100g || 0,
+              fib: nut.fiber_100g || 0
+            };
+          });
+          if (el('scanner-status')) el('scanner-status').textContent = `${prods.length} results.`;
+        } catch (_) {
+          if (el('scanner-status')) el('scanner-status').textContent = 'Search error.';
+        }
+      }
+
+      function stopCamera() {
+        scanPaused = false;
+        if (scanLoopId) cancelAnimationFrame(scanLoopId);
+        scanLoopId = null;
+        if (scanStream) {
+          scanStream.getTracks().forEach((t) => t.stop());
+          scanStream = null;
+        }
+        el('scanner-video')?.classList.add('hidden');
+      }
+
+      async function startCamera() {
+        stopCamera();
+        try {
+          scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const video = el('scanner-video');
+          if (!video) return;
+          video.srcObject = scanStream;
+          video.classList.remove('hidden');
+          await video.play();
+          const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector() : null;
+          const tick = async () => {
+            if (!scanStream || scanPaused) return;
+            try {
+              if (detector) {
+                const codes = await detector.detect(video);
+                if (codes && codes[0]?.rawValue) {
+                  scanPaused = true;
+                  lookupBarcode(codes[0].rawValue);
+                  return;
+                }
+              }
+            } catch (_) {}
+            scanLoopId = requestAnimationFrame(tick);
+          };
+          scanLoopId = requestAnimationFrame(tick);
+          if (el('scanner-status')) el('scanner-status').textContent = 'Camera active — point at barcode.';
+        } catch (_) {
+          if (el('scanner-status')) el('scanner-status').textContent = 'Camera unavailable. Use Photo Scan or manual lookup.';
+        }
+      }
+
+      // Single consolidated DOMContentLoaded IIFE
+      window.addEventListener('DOMContentLoaded', () => {
+        try {
+          loadState();
+          populatePaceOptions();
+
+          // Tabs
+          document.querySelectorAll('.tab-btn').forEach((b) =>
+            b.addEventListener('click', () => switchTab(b.dataset.tab))
+          );
+
+          // Modals
+          el(
