@@ -1,0 +1,1534 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MacroPulse — Fitness & Nutrition Calculator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Global box-sizing and horizontal overflow prevention */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100vw;
+      width: 100%;
+    }
+
+    /* Smooth custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 0.45rem;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 1.15rem;
+      width: 1.15rem;
+      border-radius: 9999px;
+      margin-top: -0.35rem;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].slider-protein::-webkit-slider-runnable-track {
+      background: rgba(59, 130, 246, 0.3);
+    }
+    input[type="range"].slider-protein::-webkit-slider-thumb {
+      background: #3b82f6;
+    }
+    input[type="range"].slider-carbs::-webkit-slider-runnable-track {
+      background: rgba(16, 185, 129, 0.3);
+    }
+    input[type="range"].slider-carbs::-webkit-slider-thumb {
+      background: #10b981;
+    }
+    input[type="range"].slider-fats::-webkit-slider-runnable-track {
+      background: rgba(245, 158, 11, 0.3);
+    }
+    input[type="range"].slider-fats::-webkit-slider-thumb {
+      background: #f59e0b;
+    }
+
+    /* Hide number input arrows for cleaner look */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Smooth SVG donut transitions */
+    .donut-segment {
+      transition: stroke-dasharray 0.4s ease, stroke-dashoffset 0.4s ease;
+    }
+
+    /* Hide scrollbar on horizontal mobile tab bar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth tab fade-in */
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel:not(.hidden) {
+      animation: tabFadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen w-full overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md w-full">
+    <div class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="font-extrabold text-base sm:text-lg tracking-tight block truncate">MacroPulse</span>
+          <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 leading-none hidden sm:block">Fitness &amp; Nutrition Calculator</p>
+        </div>
+      </div>
+
+      <!-- Controls: Unit Toggle & Theme Toggle -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Copy Summary Button -->
+        <button id="btn-copy" type="button" title="Copy Summary" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button id="btn-reset" type="button" title="Reset Defaults" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Unit Toggle -->
+        <div class="inline-flex p-0.5 sm:p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" role="group" aria-label="Unit System">
+          <button id="btn-metric" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">
+            Metric
+          </button>
+          <button id="btn-imperial" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            Imperial
+          </button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme" type="button" aria-label="Toggle dark mode" class="p-2 sm:p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="w-full max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 overflow-x-hidden">
+    <!-- Compact Pill Tab Navigation Bar (2x2 on mobile, 4-col on sm+) -->
+    <div class="mb-5 w-full">
+      <nav aria-label="Calculator sections" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm w-full">
+        <button type="button" data-tab="overview" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm text-center truncate">
+          1. Overview
+        </button>
+        <button type="button" data-tab="macros" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
+          2. Macros
+        </button>
+        <button type="button" data-tab="timeline" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
+          3. Timeline
+        </button>
+        <button type="button" data-tab="meals" class="tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate">
+          4. Meal Split
+        </button>
+      </nav>
+    </div>
+
+    <!-- TAB 1: OVERVIEW & PROFILE -->
+    <div id="tab-overview" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start w-full">
+      <!-- Left: User Stats Inputs -->
+      <section class="lg:col-span-5 space-y-4 sm:space-y-5 min-w-0 w-full">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm w-full min-w-0">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Your Profile</h2>
+            <span id="unit-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+              cm / kg
+            </span>
+          </div>
+
+          <!-- Sex Toggle -->
+          <div class="mb-4">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Biological Sex</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-male" class="py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500">
+                <span>Male</span>
+              </button>
+              <button type="button" id="btn-female" class="py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <span>Female</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Age & Weight Grid -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <label for="input-age" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Age (yrs)</label>
+              <input id="input-age" type="number" min="15" max="100" value="28"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="input-weight" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Weight (<span class="weight-unit">kg</span>)
+              </label>
+              <input id="input-weight" type="number" min="20" max="500" step="0.1" value="78"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Height (Metric) -->
+          <div id="height-metric-group" class="mb-4">
+            <label for="input-height-cm" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Height (cm)</label>
+            <input id="input-height-cm" type="number" min="100" max="250" step="0.5" value="178"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <!-- Height (Imperial) -->
+          <div id="height-imperial-group" class="grid grid-cols-2 gap-3 mb-4 hidden">
+            <div>
+              <label for="input-height-ft" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Height (ft)</label>
+              <input id="input-height-ft" type="number" min="3" max="8" value="5"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="input-height-in" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Height (in)</label>
+              <input id="input-height-in" type="number" min="0" max="11.9" step="0.5" value="10"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Activity Level -->
+          <div class="mb-4">
+            <label for="input-activity" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Activity Level</label>
+            <select id="input-activity"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1.2">Sedentary (Little or no exercise)</option>
+              <option value="1.375">Lightly Active (1–3 days/week)</option>
+              <option value="1.55" selected>Moderately Active (3–5 days/week)</option>
+              <option value="1.725">Very Active (6–7 days/week)</option>
+              <option value="1.9">Extra Active (Hard daily training / physical job)</option>
+            </select>
+          </div>
+
+          <!-- Goal Selector -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Goal</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-goal="cut" class="goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <div>Cut</div>
+                <div class="text-[10px] opacity-75">-500 kcal</div>
+              </button>
+              <button type="button" data-goal="maintain" class="goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500">
+                <div>Maintain</div>
+                <div class="text-[10px] opacity-75">TDEE</div>
+              </button>
+              <button type="button" data-goal="bulk" class="goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <div>Bulk</div>
+                <div class="text-[10px] opacity-75">+300 kcal</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional U.S. Navy Body Fat Measurements -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Body Fat % (U.S. Navy)</h2>
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Optional</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            Measure circumference tightly without compressing skin.
+          </p>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="input-neck" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Neck (<span class="length-unit">cm</span>)
+              </label>
+              <input id="input-neck" type="number" min="15" max="80" step="0.5" value="38"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="input-waist" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Waist (<span class="length-unit">cm</span>)
+              </label>
+              <input id="input-waist" type="number" min="40" max="200" step="0.5" value="84"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div id="hip-group" class="col-span-2 hidden">
+              <label for="input-hip" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Hip (<span class="length-unit">cm</span>) — Required for Females
+              </label>
+              <input id="input-hip" type="number" min="50" max="200" step="0.5" value="96"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Key Summary Metric Cards at a Glance -->
+      <section class="lg:col-span-7 space-y-4 sm:space-y-5 min-w-0 w-full">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          <!-- Daily Calories Target & TDEE Card -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Target</span>
+              <span id="badge-goal" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Maintain</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="out-target-cal" class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">—</span>
+              <span class="text-sm font-medium text-slate-500 dark:text-slate-400">kcal/day</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+              <span>BMR: <strong id="out-bmr" class="text-slate-900 dark:text-white">—</strong></span>
+              <span>TDEE: <strong id="out-tdee" class="text-slate-900 dark:text-white">—</strong></span>
+            </div>
+          </div>
+
+          <!-- BMI Card with Compact Visual Scale Bar -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Body Mass Index</span>
+              <span id="out-bmi-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">—</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="out-bmi" class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">—</span>
+              <span class="text-sm font-medium text-slate-500 dark:text-slate-400">kg/m²</span>
+            </div>
+            <div class="mt-3">
+              <div class="relative h-2.5 w-full rounded-full overflow-hidden flex">
+                <div class="w-[14%] bg-sky-400" title="Underweight"></div>
+                <div class="w-[26%] bg-emerald-400" title="Normal"></div>
+                <div class="w-[20%] bg-amber-400" title="Overweight"></div>
+                <div class="w-[40%] bg-rose-400" title="Obese"></div>
+                <div id="bmi-marker" class="absolute top-0 bottom-0 w-1 bg-slate-900 dark:bg-white shadow ring-1 ring-white dark:ring-slate-900 transition-all duration-300" style="left: 38%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>15</span>
+                <span>18.5</span>
+                <span>25</span>
+                <span>30</span>
+                <span>40</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Body Fat % Card with Lean Mass & Ideal Weight -->
+          <div class="sm:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Body Fat % (U.S. Navy)</span>
+              <span id="out-bf-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">—</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="out-bf" class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">—</span>
+              <span class="text-sm font-medium text-slate-500 dark:text-slate-400">%</span>
+            </div>
+            <div class="mt-3 space-y-1.5">
+              <div class="flex justify-between text-xs text-slate-600 dark:text-slate-400">
+                <span>Lean Mass: <strong id="out-lean-mass" class="text-slate-900 dark:text-white">—</strong></span>
+                <span>Fat Mass: <strong id="out-fat-mass" class="text-slate-900 dark:text-white">—</strong></span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
+                <div id="bf-lean-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 85%"></div>
+                <div id="bf-fat-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 15%"></div>
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 pt-1">
+                Healthy Ideal Weight Range: <strong id="out-ideal-weight" class="text-slate-900 dark:text-white">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison Table: All 5 Activity Levels -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm w-full min-w-0">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Activity Level Comparison</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Side-by-side daily calories and macros using your current goal (<strong id="table-goal-label" class="text-indigo-600 dark:text-indigo-400">Maintain</strong>).
+            </p>
+          </div>
+          <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-2 pr-2">Activity</th>
+                  <th class="py-2 px-1.5 sm:px-2 text-right">TDEE</th>
+                  <th class="py-2 px-1.5 sm:px-2 text-right">Target</th>
+                  <th class="py-2 px-1.5 sm:px-2 text-right text-blue-600 dark:text-blue-400">P</th>
+                  <th class="py-2 px-1.5 sm:px-2 text-right text-emerald-600 dark:text-emerald-400">C</th>
+                  <th class="py-2 pl-1.5 sm:pl-2 text-right text-amber-600 dark:text-amber-400">F</th>
+                </tr>
+              </thead>
+              <tbody id="comparison-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile Copy Button -->
+        <button id="btn-copy-mobile" type="button" class="sm:hidden w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition-transform">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy Summary to Clipboard</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- TAB 2: MACROS & NUTRITION -->
+    <div id="tab-macros" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Macronutrient Breakdown Card -->
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">Exact Macronutrient Breakdown</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Choose a preset or drag sliders to customize your daily split.</p>
+            </div>
+            <!-- Macro Presets -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="balanced" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white">Balanced</button>
+              <button type="button" data-preset="high-protein" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">High Protein</button>
+              <button type="button" data-preset="athletic" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Athletic</button>
+              <button type="button" data-preset="low-carb" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Low Carb</button>
+              <button type="button" data-preset="keto" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Keto</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- SVG Donut Chart -->
+            <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <div class="relative w-48 h-48">
+                <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="14" class="text-slate-100 dark:text-slate-800"></circle>
+                  <circle id="donut-protein" cx="50" cy="50" r="38" fill="none" stroke="#3b82f6" stroke-width="14" stroke-linecap="butt" class="donut-segment"></circle>
+                  <circle id="donut-carbs" cx="50" cy="50" r="38" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="butt" class="donut-segment"></circle>
+                  <circle id="donut-fats" cx="50" cy="50" r="38" fill="none" stroke="#f59e0b" stroke-width="14" stroke-linecap="butt" class="donut-segment"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                  <span id="donut-cal-total" class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">—</span>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">kcal / day</span>
+                </div>
+              </div>
+              <p id="split-warning" class="mt-2 text-xs text-amber-600 dark:text-amber-400 font-medium hidden"></p>
+            </div>
+
+            <!-- Macro Cards + Sliders -->
+            <div class="md:col-span-7 space-y-4">
+              <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/20">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Protein</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">(4 kcal/g)</span>
+                  </div>
+                  <div class="text-right">
+                    <span id="out-protein-g" class="text-lg font-extrabold text-blue-700 dark:text-blue-400">—</span>
+                    <span id="out-protein-meta" class="text-xs text-slate-500 dark:text-slate-400 ml-1">—</span>
+                  </div>
+                </div>
+                <input id="slider-protein" type="range" min="10" max="60" value="30" class="w-full slider-protein" aria-label="Protein percentage" />
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Carbohydrates</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">(4 kcal/g)</span>
+                  </div>
+                  <div class="text-right">
+                    <span id="out-carbs-g" class="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">—</span>
+                    <span id="out-carbs-meta" class="text-xs text-slate-500 dark:text-slate-400 ml-1">—</span>
+                  </div>
+                </div>
+                <input id="slider-carbs" type="range" min="5" max="70" value="40" class="w-full slider-carbs" aria-label="Carbohydrates percentage" />
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">Fats</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">(9 kcal/g)</span>
+                  </div>
+                  <div class="text-right">
+                    <span id="out-fats-g" class="text-lg font-extrabold text-amber-700 dark:text-amber-400">—</span>
+                    <span id="out-fats-meta" class="text-xs text-slate-500 dark:text-slate-400 ml-1">—</span>
+                  </div>
+                </div>
+                <input id="slider-fats" type="range" min="15" max="80" value="30" class="w-full slider-fats" aria-label="Fats percentage" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Protein Ratio, Fiber & Hydration -->
+        <div class="lg:col-span-4 space-y-5">
+          <!-- Protein Ratio & Fiber Card -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Nutrition Ratios</h3>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 px-4 py-3 flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Protein Ratio</span>
+              <span id="out-protein-ratio" class="text-sm font-extrabold text-blue-600 dark:text-blue-400">—</span>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 px-4 py-3 flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Daily Fiber Goal</span>
+              <span id="out-fiber" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">—</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Fiber recommendation is based on 14g per 1,000 kcal of your daily target.
+            </p>
+          </div>
+
+          <!-- Daily Water Intake Card -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Water Intake</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Hydration</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span id="out-water-main" class="text-4xl font-extrabold tracking-tight text-sky-600 dark:text-sky-400">—</span>
+              <span id="out-water-unit" class="text-sm font-medium text-slate-500 dark:text-slate-400">L/day</span>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+              <span>~<strong id="out-water-cups" class="text-slate-900 dark:text-white">—</strong> cups (8 oz)</span>
+              <span id="out-water-alt" class="font-medium text-slate-500 dark:text-slate-400">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: GOAL & TIMELINE -->
+    <div id="tab-timeline" class="tab-panel hidden">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Weight Goal Timeline Estimator</h2>
+          <span id="timeline-direction-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">Lose Weight</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">
+          Estimate when you'll reach your target weight at a sustainable weekly pace relative to your TDEE.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+          <div>
+            <label for="input-target-weight" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Target Weight (<span class="weight-unit">kg</span>)
+            </label>
+            <input id="input-target-weight" type="number" min="20" max="500" step="0.5" value="72"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="input-pace" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Weekly Pace
+            </label>
+            <select id="input-pace"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Est. Goal Date</span>
+            <span id="out-goal-date" class="mt-1 block text-lg font-extrabold text-slate-900 dark:text-white">—</span>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Est. Duration</span>
+            <span id="out-goal-weeks" class="mt-1 block text-lg font-extrabold text-slate-900 dark:text-white">—</span>
+          </div>
+          <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/30 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Pace Daily Target</span>
+            <span id="out-goal-cal" class="mt-1 block text-lg font-extrabold text-indigo-700 dark:text-indigo-300">— kcal</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: MEAL SPLIT -->
+    <div id="tab-meals" class="tab-panel hidden">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Daily Meal Macro Split</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Divide your daily targets across 3, 4, or 5 meals with optional workout carb weighting.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Meal Count Selector -->
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group" aria-label="Meals per day">
+              <button type="button" data-meals="3" class="meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">3 Meals</button>
+              <button type="button" data-meals="4" class="meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">4 Meals</button>
+              <button type="button" data-meals="5" class="meal-count-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">5 Meals</button>
+            </div>
+
+            <!-- Workout Carb Weighting Toggle -->
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer select-none">
+              <input id="toggle-workout-carbs" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5" />
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Workout Carb Focus</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="meal-split-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <p class="mt-6 text-xs text-slate-500 dark:text-slate-500 text-center pb-4">
+      Estimates use the Mifflin-St Jeor equation (BMR/TDEE) and U.S. Navy circumference formula (Body Fat %). For medical or clinical nutrition advice, consult a registered dietitian or physician.
+    </p>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-msg">Copied to clipboard!</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'macropulse_profile_v2';
+
+    // DOM helper
+    const el = (id) => document.getElementById(id);
+
+    // Goal calorie offsets & labels
+    const GOAL_OFFSETS = {
+      cut: -500,
+      maintain: 0,
+      bulk: 300
+    };
+
+    const GOAL_LABELS = {
+      cut: 'Cut',
+      maintain: 'Maintain',
+      bulk: 'Bulk'
+    };
+
+    // Macro percentage presets (Protein / Carbs / Fats)
+    const MACRO_PRESETS = {
+      'balanced':     { protein: 30, carbs: 40, fats: 30 },
+      'high-protein': { protein: 40, carbs: 35, fats: 25 },
+      'athletic':     { protein: 25, carbs: 50, fats: 25 },
+      'low-carb':     { protein: 35, carbs: 20, fats: 45 },
+      'keto':         { protein: 25, carbs: 5,  fats: 70 }
+    };
+
+    // Activity level definitions for the comparison table
+    const ACTIVITY_LEVELS = [
+      { value: 1.2,   name: 'Sedentary',          desc: 'Little or no exercise' },
+      { value: 1.375, name: 'Lightly Active',     desc: '1–3 days/week' },
+      { value: 1.55,  name: 'Moderately Active',  desc: '3–5 days/week' },
+      { value: 1.725, name: 'Very Active',        desc: '6–7 days/week' },
+      { value: 1.9,   name: 'Extra Active',       desc: 'Hard daily training / physical job' }
+    ];
+
+    // Application state
+    const state = {
+      unit: 'metric',
+      sex: 'male',
+      goal: 'maintain',
+      activity: 1.55,
+      meals: 4,
+      workoutCarbFocus: false,
+      paceKg: 0.5,
+      macros: { protein: 30, carbs: 40, fats: 30 }
+    };
+
+    /**
+     * Show a non-blocking toast notification
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = el('toast');
+      const msgEl = el('toast-msg');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2400);
+    }
+
+    /**
+     * Populate weekly pace dropdown options based on current unit system
+     */
+    function populatePaceOptions() {
+      const select = el('input-pace');
+      if (!select) return;
+      const options = state.unit === 'metric'
+        ? [
+            { kg: 0.25, label: '0.25 kg / week (Slow & steady)' },
+            { kg: 0.5,  label: '0.50 kg / week (Recommended)' },
+            { kg: 0.75, label: '0.75 kg / week (Moderate)' },
+            { kg: 1.0,  label: '1.00 kg / week (Aggressive)' }
+          ]
+        : [
+            { kg: 0.226796, label: '0.5 lb / week (Slow & steady)' },
+            { kg: 0.453592, label: '1.0 lb / week (Recommended)' },
+            { kg: 0.680389, label: '1.5 lb / week (Moderate)' },
+            { kg: 0.907185, label: '2.0 lb / week (Aggressive)' }
+          ];
+
+      select.innerHTML = '';
+      let matched = false;
+      options.forEach((opt) => {
+        const optionEl = document.createElement('option');
+        optionEl.value = opt.kg;
+        optionEl.textContent = opt.label;
+        if (Math.abs(opt.kg - state.paceKg) < 0.06) {
+          optionEl.selected = true;
+          state.paceKg = opt.kg;
+          matched = true;
+        }
+        select.appendChild(optionEl);
+      });
+      if (!matched && select.options.length > 1) {
+        select.options[1].selected = true;
+        state.paceKg = parseFloat(select.options[1].value);
+      }
+    }
+
+    /**
+     * Switch active tab panel & highlight active tab pill
+     */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm text-center truncate';
+        } else {
+          btn.className = 'tab-btn min-w-0 w-full px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-center truncate';
+        }
+      });
+    }
+
+    /**
+     * Save current profile to localStorage
+     */
+    function saveProfile() {
+      try {
+        const payload = {
+          unit: state.unit,
+          sex: state.sex,
+          goal: state.goal,
+          activity: state.activity,
+          meals: state.meals,
+          workoutCarbFocus: state.workoutCarbFocus,
+          paceKg: state.paceKg,
+          macros: state.macros,
+          themeDark: document.documentElement.classList.contains('dark'),
+          inputs: {
+            age: el('input-age').value,
+            weight: el('input-weight').value,
+            heightCm: el('input-height-cm').value,
+            heightFt: el('input-height-ft').value,
+            heightIn: el('input-height-in').value,
+            neck: el('input-neck').value,
+            waist: el('input-waist').value,
+            hip: el('input-hip').value,
+            targetWeight: el('input-target-weight').value
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    /**
+     * Load profile from localStorage if present
+     */
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+
+        if (typeof data.themeDark === 'boolean') {
+          document.documentElement.classList.toggle('dark', data.themeDark);
+        }
+        if (data.unit === 'imperial' || data.unit === 'metric') {
+          state.unit = data.unit;
+        }
+        if (data.sex === 'female' || data.sex === 'male') {
+          state.sex = data.sex;
+        }
+        if (GOAL_OFFSETS[data.goal] !== undefined) {
+          state.goal = data.goal;
+        }
+        if (data.activity) state.activity = parseFloat(data.activity);
+        if ([3, 4, 5].includes(data.meals)) state.meals = data.meals;
+        if (typeof data.workoutCarbFocus === 'boolean') state.workoutCarbFocus = data.workoutCarbFocus;
+        if (data.paceKg) state.paceKg = parseFloat(data.paceKg);
+        if (data.macros) state.macros = data.macros;
+
+        if (data.inputs) {
+          if (data.inputs.age) el('input-age').value = data.inputs.age;
+          if (data.inputs.weight) el('input-weight').value = data.inputs.weight;
+          if (data.inputs.heightCm) el('input-height-cm').value = data.inputs.heightCm;
+          if (data.inputs.heightFt) el('input-height-ft').value = data.inputs.heightFt;
+          if (data.inputs.heightIn) el('input-height-in').value = data.inputs.heightIn;
+          if (data.inputs.neck) el('input-neck').value = data.inputs.neck;
+          if (data.inputs.waist) el('input-waist').value = data.inputs.waist;
+          if (data.inputs.hip) el('input-hip').value = data.inputs.hip;
+          if (data.inputs.targetWeight) el('input-target-weight').value = data.inputs.targetWeight;
+        }
+
+        // Sync UI toggles with loaded state
+        el('input-activity').value = state.activity;
+        el('toggle-workout-carbs').checked = state.workoutCarbFocus;
+
+        if (state.unit === 'imperial') {
+          el('height-metric-group').classList.add('hidden');
+          el('height-imperial-group').classList.remove('hidden');
+          el('unit-badge').textContent = 'ft/in / lbs';
+          document.querySelectorAll('.weight-unit').forEach(s => s.textContent = 'lbs');
+          document.querySelectorAll('.length-unit').forEach(s => s.textContent = 'in');
+          el('btn-imperial').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
+          el('btn-metric').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        }
+
+        if (state.sex === 'female') {
+          el('hip-group').classList.remove('hidden');
+          el('btn-female').className = 'py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500';
+          el('btn-male').className = 'py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+        }
+
+        document.querySelectorAll('.goal-btn').forEach(b => {
+          if (b.dataset.goal === state.goal) {
+            b.className = 'goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500';
+          } else {
+            b.className = 'goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+          }
+        });
+
+        document.querySelectorAll('.meal-count-btn').forEach(b => {
+          if (parseInt(b.dataset.meals, 10) === state.meals) {
+            b.className = 'meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
+          } else {
+            b.className = 'meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+          }
+        });
+
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /**
+     * Formatting helper for numbers with commas
+     */
+    function fmt(num) {
+      return Math.round(num).toLocaleString('en-US');
+    }
+
+    /**
+     * Get standardized measurements in Metric (cm, kg)
+     */
+    function getMetricValues() {
+      const age = parseFloat(el('input-age').value) || 28;
+      let weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg;
+
+      if (state.unit === 'metric') {
+        weightKg = parseFloat(el('input-weight').value) || 0;
+        heightCm = parseFloat(el('input-height-cm').value) || 0;
+        neckCm   = parseFloat(el('input-neck').value) || 0;
+        waistCm  = parseFloat(el('input-waist').value) || 0;
+        hipCm    = parseFloat(el('input-hip').value) || 0;
+        targetWeightKg = parseFloat(el('input-target-weight').value) || weightKg;
+      } else {
+        const lbs = parseFloat(el('input-weight').value) || 0;
+        const ft  = parseFloat(el('input-height-ft').value) || 0;
+        const inc = parseFloat(el('input-height-in').value) || 0;
+        const neckIn  = parseFloat(el('input-neck').value) || 0;
+        const waistIn = parseFloat(el('input-waist').value) || 0;
+        const hipIn   = parseFloat(el('input-hip').value) || 0;
+        const targetLbs = parseFloat(el('input-target-weight').value) || lbs;
+
+        weightKg = lbs * 0.45359237;
+        heightCm = ((ft * 12) + inc) * 2.54;
+        neckCm   = neckIn * 2.54;
+        waistCm  = waistIn * 2.54;
+        hipCm    = hipIn * 2.54;
+        targetWeightKg = targetLbs * 0.45359237;
+      }
+
+      return { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg };
+    }
+
+    /**
+     * Calculate BMI category & badge styling
+     */
+    function getBmiCategory(bmi) {
+      if (bmi < 18.5) {
+        return { label: 'Underweight', classes: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' };
+      } else if (bmi < 25) {
+        return { label: 'Normal', classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
+      } else if (bmi < 30) {
+        return { label: 'Overweight', classes: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
+      } else {
+        return { label: 'Obese', classes: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
+      }
+    }
+
+    /**
+     * Calculate U.S. Navy Body Fat Percentage
+     */
+    function calculateNavyBF(sex, heightCm, neckCm, waistCm, hipCm) {
+      if (heightCm <= 0 || neckCm <= 0 || waistCm <= 0) return null;
+      let bf = null;
+      try {
+        if (sex === 'male') {
+          if (waistCm <= neckCm) return null;
+          bf = 495 / (1.0324 - 0.19077 * Math.log10(waistCm - neckCm) + 0.15456 * Math.log10(heightCm)) - 450;
+        } else {
+          if (hipCm <= 0 || (waistCm + hipCm) <= neckCm) return null;
+          bf = 495 / (1.29579 - 0.35004 * Math.log10(waistCm + hipCm - neckCm) + 0.22100 * Math.log10(heightCm)) - 450;
+        }
+      } catch (e) {
+        return null;
+      }
+      if (!isFinite(bf) || bf < 2 || bf > 70) return null;
+      return bf;
+    }
+
+    /**
+     * Body Fat % Category (ACE guidelines)
+     */
+    function getBfCategory(bf, sex) {
+      if (sex === 'male') {
+        if (bf < 6)  return { label: 'Essential', classes: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' };
+        if (bf < 14) return { label: 'Athlete',   classes: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' };
+        if (bf < 18) return { label: 'Fitness',   classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
+        if (bf < 25) return { label: 'Average',   classes: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
+        return              { label: 'Obese',     classes: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
+      } else {
+        if (bf < 14) return { label: 'Essential', classes: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' };
+        if (bf < 21) return { label: 'Athlete',   classes: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' };
+        if (bf < 25) return { label: 'Fitness',   classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
+        if (bf < 32) return { label: 'Average',   classes: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
+        return              { label: 'Obese',     classes: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' };
+      }
+    }
+
+    /**
+     * Update SVG Donut Chart
+     */
+    function updateDonut(pPct, cPct, fPct) {
+      const r = 38;
+      const circumference = 2 * Math.PI * r; // ~238.76
+      const pLen = (pPct / 100) * circumference;
+      const cLen = (cPct / 100) * circumference;
+      const fLen = (fPct / 100) * circumference;
+
+      const dp = el('donut-protein');
+      const dc = el('donut-carbs');
+      const df = el('donut-fats');
+
+      dp.setAttribute('stroke-dasharray', `${pLen} ${circumference}`);
+      dp.setAttribute('stroke-dashoffset', '0');
+
+      dc.setAttribute('stroke-dasharray', `${cLen} ${circumference}`);
+      dc.setAttribute('stroke-dashoffset', `${-pLen}`);
+
+      df.setAttribute('stroke-dasharray', `${fLen} ${circumference}`);
+      df.setAttribute('stroke-dashoffset', `${-(pLen + cLen)}`);
+    }
+
+    /**
+     * Core calculation & UI render function
+     */
+    function recalculate() {
+      const { age, weightKg, heightCm, neckCm, waistCm, hipCm, targetWeightKg } = getMetricValues();
+      const heightM = heightCm / 100;
+
+      // 1. BMR (Mifflin-St Jeor Equation)
+      let bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age);
+      bmr += (state.sex === 'male') ? 5 : -161;
+      bmr = Math.max(0, bmr);
+
+      const tdee = bmr * state.activity;
+      const targetCalories = Math.max(1200, Math.round(tdee + GOAL_OFFSETS[state.goal]));
+
+      el('out-bmr').textContent = fmt(bmr);
+      el('out-tdee').textContent = fmt(tdee);
+      el('out-target-cal').textContent = fmt(targetCalories);
+      el('donut-cal-total').textContent = fmt(targetCalories);
+      el('badge-goal').textContent = GOAL_LABELS[state.goal];
+      el('table-goal-label').textContent = GOAL_LABELS[state.goal];
+
+      // 2. BMI Calculation & Gauge + Ideal Weight Range (BMI 18.5 - 24.9)
+      const bmi = heightM > 0 ? (weightKg / (heightM * heightM)) : 0;
+      const bmiCat = getBmiCategory(bmi);
+      el('out-bmi').textContent = bmi > 0 ? bmi.toFixed(1) : '—';
+      const bmiBadge = el('out-bmi-badge');
+      bmiBadge.textContent = bmi > 0 ? bmiCat.label : '—';
+      bmiBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${bmiCat.classes}`;
+
+      // Map BMI [15..40] to [0..100%]
+      const bmiPct = Math.min(100, Math.max(0, ((bmi - 15) / (40 - 15)) * 100));
+      el('bmi-marker').style.left = `${bmiPct}%`;
+
+      if (heightM > 0) {
+        const minIdealKg = 18.5 * heightM * heightM;
+        const maxIdealKg = 24.9 * heightM * heightM;
+        if (state.unit === 'metric') {
+          el('out-ideal-weight').textContent = `${minIdealKg.toFixed(1)}–${maxIdealKg.toFixed(1)} kg`;
+        } else {
+          el('out-ideal-weight').textContent = `${(minIdealKg / 0.45359237).toFixed(0)}–${(maxIdealKg / 0.45359237).toFixed(0)} lbs`;
+        }
+      } else {
+        el('out-ideal-weight').textContent = '—';
+      }
+
+      // 3. Body Fat % (U.S. Navy)
+      const bf = calculateNavyBF(state.sex, heightCm, neckCm, waistCm, hipCm);
+      const bfBadge = el('out-bf-badge');
+      if (bf !== null) {
+        const bfCat = getBfCategory(bf, state.sex);
+        el('out-bf').textContent = bf.toFixed(1);
+        bfBadge.textContent = bfCat.label;
+        bfBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${bfCat.classes}`;
+
+        const fatKg = weightKg * (bf / 100);
+        const leanKg = weightKg - fatKg;
+        const unitLabel = state.unit === 'metric' ? 'kg' : 'lbs';
+        const displayFat = state.unit === 'metric' ? fatKg : fatKg / 0.45359237;
+        const displayLean = state.unit === 'metric' ? leanKg : leanKg / 0.45359237;
+
+        el('out-lean-mass').textContent = `${displayLean.toFixed(1)} ${unitLabel}`;
+        el('out-fat-mass').textContent = `${displayFat.toFixed(1)} ${unitLabel}`;
+        el('bf-lean-bar').style.width = `${Math.max(0, 100 - bf)}%`;
+        el('bf-fat-bar').style.width = `${Math.min(100, bf)}%`;
+      } else {
+        el('out-bf').textContent = '—';
+        bfBadge.textContent = 'Check inputs';
+        bfBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+        el('out-lean-mass').textContent = '—';
+        el('out-fat-mass').textContent = '—';
+        el('bf-lean-bar').style.width = '50%';
+        el('bf-fat-bar').style.width = '50%';
+      }
+
+      // 3b. Daily Water Intake Calculator (weight * 35mL + activity bonus)
+      const activityBonusL = Math.max(0, (state.activity - 1.2) * 1.25);
+      const waterLiters = Math.max(1.5, (weightKg * 0.035) + activityBonusL);
+      const waterOz = waterLiters * 33.814;
+      const waterCups = Math.round(waterOz / 8);
+
+      if (state.unit === 'metric') {
+        el('out-water-main').textContent = waterLiters.toFixed(1);
+        el('out-water-unit').textContent = 'L/day';
+        el('out-water-alt').textContent = `${Math.round(waterOz)} oz`;
+      } else {
+        el('out-water-main').textContent = Math.round(waterOz);
+        el('out-water-unit').textContent = 'oz/day';
+        el('out-water-alt').textContent = `${waterLiters.toFixed(1)} L`;
+      }
+      el('out-water-cups').textContent = waterCups;
+
+      // 3c. Weight Goal Timeline Estimator
+      const diffKg = targetWeightKg - weightKg;
+      const absDiff = Math.abs(diffKg);
+      const dirBadge = el('timeline-direction-badge');
+      if (absDiff < 0.1) {
+        dirBadge.textContent = 'At Goal';
+        dirBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+        el('out-goal-date').textContent = 'Today!';
+        el('out-goal-weeks').textContent = '0 weeks';
+        el('out-goal-cal').textContent = `${fmt(tdee)} kcal`;
+      } else {
+        const isLosing = diffKg < 0;
+        dirBadge.textContent = isLosing ? 'Lose Weight' : 'Gain Weight';
+        dirBadge.className = isLosing
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+
+        const pace = Math.max(0.1, state.paceKg);
+        const weeks = absDiff / pace;
+        const days = Math.round(weeks * 7);
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + days);
+
+        const dateStr = targetDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const dailyDelta = (pace * 7700) / 7;
+        const paceCal = Math.max(1200, Math.round(isLosing ? tdee - dailyDelta : tdee + dailyDelta));
+
+        el('out-goal-date').textContent = dateStr;
+        el('out-goal-weeks').textContent = `${weeks.toFixed(1)} wks (${days} days)`;
+        el('out-goal-cal').textContent = `${fmt(paceCal)} kcal`;
+      }
+
+      // 4. Macronutrients Calculation
+      const pPct = state.macros.protein;
+      const cPct = state.macros.carbs;
+      const fPct = state.macros.fats;
+
+      const pCal = targetCalories * (pPct / 100);
+      const cCal = targetCalories * (cPct / 100);
+      const fCal = targetCalories * (fPct / 100);
+
+      const pGrams = Math.round(pCal / 4);
+      const cGrams = Math.round(cCal / 4);
+      const fGrams = Math.round(fCal / 9);
+
+      el('out-protein-g').textContent = `${pGrams}g`;
+      el('out-protein-meta').textContent = `${fmt(pCal)} kcal (${pPct}%)`;
+
+      el('out-carbs-g').textContent = `${cGrams}g`;
+      el('out-carbs-meta').textContent = `${fmt(cCal)} kcal (${cPct}%)`;
+
+      el('out-fats-g').textContent = `${fGrams}g`;
+      el('out-fats-meta').textContent = `${fmt(fCal)} kcal (${fPct}%)`;
+
+      el('slider-protein').value = pPct;
+      el('slider-carbs').value = cPct;
+      el('slider-fats').value = fPct;
+
+      // 4b. Protein-per-kg/lb & Fiber Recommendation (14g per 1,000 kcal)
+      if (weightKg > 0) {
+        const ratio = state.unit === 'metric'
+          ? `${(pGrams / weightKg).toFixed(2)} g/kg`
+          : `${(pGrams / (weightKg / 0.45359237)).toFixed(2)} g/lb`;
+        el('out-protein-ratio').textContent = ratio;
+      } else {
+        el('out-protein-ratio').textContent = '—';
+      }
+      const fiberG = Math.round((targetCalories / 1000) * 14);
+      el('out-fiber').textContent = `${fiberG}g / day`;
+
+      updateDonut(pPct, cPct, fPct);
+
+      // 4c. Daily Meal Macro Split
+      renderMealSplit(targetCalories, pGrams, cGrams, fGrams);
+
+      // 5. Activity Level Comparison Table
+      const tbody = el('comparison-tbody');
+      tbody.innerHTML = '';
+      ACTIVITY_LEVELS.forEach((lvl) => {
+        const isCurrent = Math.abs(lvl.value - state.activity) < 0.001;
+        const rowTdee = bmr * lvl.value;
+        const rowTarget = Math.max(1200, Math.round(rowTdee + GOAL_OFFSETS[state.goal]));
+        const rp = Math.round((rowTarget * (pPct / 100)) / 4);
+        const rc = Math.round((rowTarget * (cPct / 100)) / 4);
+        const rf = Math.round((rowTarget * (fPct / 100)) / 9);
+
+        const tr = document.createElement('tr');
+        tr.className = isCurrent
+          ? 'bg-indigo-50/70 dark:bg-indigo-500/10 font-semibold'
+          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors';
+
+        tr.innerHTML = `
+          <td class="py-2.5 pr-2 min-w-0">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-slate-900 dark:text-white">${lvl.name}</span>
+              ${isCurrent ? '<span class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">Active</span>' : ''}
+            </div>
+            <div class="text-[10px] sm:text-[11px] font-normal text-slate-500 dark:text-slate-400">${lvl.desc}</div>
+          </td>
+          <td class="py-2.5 px-1.5 sm:px-2 text-right text-slate-600 dark:text-slate-400 whitespace-nowrap">${fmt(rowTdee)}</td>
+          <td class="py-2.5 px-1.5 sm:px-2 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap">${fmt(rowTarget)}</td>
+          <td class="py-2.5 px-1.5 sm:px-2 text-right font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">${rp}g</td>
+          <td class="py-2.5 px-1.5 sm:px-2 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${rc}g</td>
+          <td class="py-2.5 pl-1.5 sm:pl-2 text-right font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">${rf}g</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Persist state to localStorage
+      saveProfile();
+    }
+
+    /**
+     * Render Daily Meal Macro Split cards
+     */
+    function renderMealSplit(totalCal, totalP, totalC, totalF) {
+      const grid = el('meal-split-grid');
+      grid.innerHTML = '';
+
+      const n = state.meals;
+      grid.className = n === 3
+        ? 'grid grid-cols-1 sm:grid-cols-3 gap-3'
+        : n === 4
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'
+          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3';
+
+      // Default even carb weights vs pre/post-workout carb weighting
+      let carbWeights = Array(n).fill(1 / n);
+      let mealLabels = Array.from({ length: n }, (_, i) => `Meal ${i + 1}`);
+
+      if (state.workoutCarbFocus) {
+        if (n === 3) {
+          carbWeights = [0.20, 0.40, 0.40];
+          mealLabels = ['Meal 1', 'Pre-Workout', 'Post-Workout'];
+        } else if (n === 4) {
+          carbWeights = [0.15, 0.35, 0.35, 0.15];
+          mealLabels = ['Breakfast', 'Pre-Workout', 'Post-Workout', 'Dinner'];
+        } else {
+          carbWeights = [0.12, 0.30, 0.30, 0.16, 0.12];
+          mealLabels = ['Meal 1', 'Pre-Workout', 'Post-Workout', 'Meal 4', 'Meal 5'];
+        }
+      }
+
+      for (let i = 0; i < n; i++) {
+        const mP = Math.round(totalP / n);
+        const mF = Math.round(totalF / n);
+        const mC = Math.round(totalC * carbWeights[i]);
+        const mCal = (mP * 4) + (mC * 4) + (mF * 9);
+        const isWorkout = state.workoutCarbFocus && mealLabels[i].includes('Workout');
+
+        const card = document.createElement('div');
+        card.className = isWorkout
+          ? 'rounded-xl p-3.5 border border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-500/10'
+          : 'rounded-xl p-3.5 border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-900 dark:text-white">${mealLabels[i]}</span>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${fmt(mCal)} kcal</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="rounded-lg bg-white dark:bg-slate-900 py-1.5 px-1 border border-slate-100 dark:border-slate-800">
+              <div class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">P</div>
+              <div class="text-xs font-bold text-slate-900 dark:text-white">${mP}g</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 py-1.5 px-1 border border-slate-100 dark:border-slate-800">
+              <div class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">C</div>
+              <div class="text-xs font-bold text-slate-900 dark:text-white">${mC}g</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 py-1.5 px-1 border border-slate-100 dark:border-slate-800">
+              <div class="text-[10px] font-semibold text-amber-600 dark:text-amber-400">F</div>
+              <div class="text-xs font-bold text-slate-900 dark:text-white">${mF}g</div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    /**
+     * Copy formatted summary to clipboard (iframe-safe)
+     */
+    function copySummary() {
+      const text = [
+        `MacroPulse Daily Targets (${GOAL_LABELS[state.goal]})`,
+        `• Calories: ${el('out-target-cal').textContent} kcal/day (BMR: ${el('out-bmr').textContent} | TDEE: ${el('out-tdee').textContent})`,
+        `• Macros: ${el('out-protein-g').textContent} Protein (${state.macros.protein}%) | ${el('out-carbs-g').textContent} Carbs (${state.macros.carbs}%) | ${el('out-fats-g').textContent} Fats (${state.macros.fats}%)`,
+        `• Protein Ratio: ${el('out-protein-ratio').textContent} | Fiber: ${el('out-fiber').textContent}`,
+        `• BMI: ${el('out-bmi').textContent} (${el('out-bmi-badge').textContent}) | Ideal Range: ${el('out-ideal-weight').textContent}`,
+        `• Body Fat %: ${el('out-bf').textContent}% (${el('out-bf-badge').textContent}) | Lean: ${el('out-lean-mass').textContent} | Fat: ${el('out-fat-mass').textContent}`,
+        `• Hydration: ${el('out-water-main').textContent} ${el('out-water-unit').textContent} (~${el('out-water-cups').textContent} cups)`,
+        `• Goal Timeline: ${el('out-goal-date').textContent} (${el('out-goal-weeks').textContent}) at ${el('out-goal-cal').textContent}`
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Summary copied to clipboard!');
+      } catch (err) {
+        showToast('Unable to copy summary');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * Switch Unit System (Metric <-> Imperial) with live conversion
+     */
+    function setUnit(newUnit) {
+      if (state.unit === newUnit) return;
+
+      const weightInput = el('input-weight');
+      const targetWeightInput = el('input-target-weight');
+      const neckInput = el('input-neck');
+      const waistInput = el('input-waist');
+      const hipInput = el('input-hip');
+
+      if (newUnit === 'imperial') {
+        // Convert Metric -> Imperial
+        const kg = parseFloat(weightInput.value) || 0;
+        const targetKg = parseFloat(targetWeightInput.value) || 0;
+        const cm = parseFloat(el('input-height-cm').value) || 0;
+        const totalInches = cm / 2.54;
+        const ft = Math.floor(totalInches / 12);
+        const inc = Math.round((totalInches - ft * 12) * 2) / 2;
+
+        weightInput.value = (kg / 0.45359237).toFixed(1);
+        targetWeightInput.value = (targetKg / 0.45359237).toFixed(1);
+        el('input-height-ft').value = ft;
+        el('input-height-in').value = inc;
+        neckInput.value = ((parseFloat(neckInput.value) || 0) / 2.54).toFixed(1);
+        waistInput.value = ((parseFloat(waistInput.value) || 0) / 2.54).toFixed(1);
+        hipInput.value = ((parseFloat(hipInput.value) || 0) / 2.54).toFixed(1);
+
+        el('height-metric-group').classList.add('hidden');
+        el('height-imperial-group').classList.remove('hidden');
+        el('unit-badge').textContent = 'ft/in / lbs';
+        document.querySelectorAll('.weight-unit').forEach(s => s.textContent = 'lbs');
+        document.querySelectorAll('.length-unit').forEach(s => s.textContent = 'in');
+
+        el('btn-imperial').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
+        el('btn-metric').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      } else {
+        // Convert Imperial -> Metric
+        const lbs = parseFloat(weightInput.value) || 0;
+        const targetLbs = parseFloat(targetWeightInput.value) || 0;
+        const ft = parseFloat(el('input-height-ft').value) || 0;
+        const inc = parseFloat(el('input-height-in').value) || 0;
+
+        weightInput.value = (lbs * 0.45359237).toFixed(1);
+        targetWeightInput.value = (targetLbs * 0.45359237).toFixed(1);
+        el('input-height-cm').value = Math.round(((ft * 12) + inc) * 2.54 * 2) / 2;
+        neckInput.value = ((parseFloat(neckInput.value) || 0) * 2.54).toFixed(1);
+        waistInput.value = ((parseFloat(waistInput.value) || 0) * 2.54).toFixed(1);
+        hipInput.value = ((parseFloat(hipInput.value) || 0) * 2.54).toFixed(1);
+
+        el('height-imperial-group').classList.add('hidden');
+        el('height-metric-group').classList.remove('hidden');
+        el('unit-badge').textContent = 'cm / kg';
+        document.querySelectorAll('.weight-unit').forEach(s => s.textContent = 'kg');
+        document.querySelectorAll('.length-unit').forEach(s => s.textContent = 'cm');
+
+        el('btn-metric').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
+        el('btn-imperial').className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      }
+
+      state.unit = newUnit;
+      populatePaceOptions();
+      recalculate();
+    }
+
+    /**
+     * Auto-balance macro sliders so Protein + Carbs + Fats always equals 100%
+     */
+    function handleMacroSlider(changedKey, newValue) {
+      newValue = parseInt(newValue, 10);
+      const others = ['protein', 'carbs', 'fats'].filter(k => k !== changedKey);
+      const remainder = 100 - newValue;
+
+      const currentOtherSum = state.macros[others[0]] + state.macros[others[1]];
+      if (currentOtherSum === 0) {
+        state.macros[others[0]] = Math.floor(remainder / 2);
+        state.macros[others[1]] = remainder - state.macros[others[0]];
+      } else {
+        const share0 = Math.round((state.macros[others[0]] / currentOtherSum) * remainder);
+        state.macros[others[0]] = share0;
+        state.macros[others[1]] = remainder - share0;
+      }
+      state.macros[changedKey] = newValue;
+
+      // Clear active preset button highlight since user customized
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.className = 'preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+      });
+
+      recalculate();
+    }
+
+    /**
+     * Attach Event Listeners
+     */
+    function init() {
+      // Load saved profile before wiring up & calculating
+      loadProfile();
+      populatePaceOptions();
+
+      // Tab Navigation Buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Theme Toggle
+      el('btn-theme').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        saveProfile();
+      });
+
+      // Copy Summary Buttons
+      el('btn-copy').addEventListener('click', copySummary);
+      el('btn-copy-mobile').addEventListener('click', copySummary);
+
+      // Reset Profile Button
+      el('btn-reset').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        showToast('Profile reset to defaults!');
+        setTimeout(() => window.location.reload(), 300);
+      });
+
+      // Unit Toggle
+      el('btn-metric').addEventListener('click', () => setUnit('metric'));
+      el('btn-imperial').addEventListener('click', () => setUnit('imperial'));
+
+      // Sex Toggle
+      el('btn-male').addEventListener('click', () => {
+        state.sex = 'male';
+        el('hip-group').classList.add('hidden');
+        el('btn-male').className = 'py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500';
+        el('btn-female').className = 'py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+        recalculate();
+      });
+
+      el('btn-female').addEventListener('click', () => {
+        state.sex = 'female';
+        el('hip-group').classList.remove('hidden');
+        el('btn-female').className = 'py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500';
+        el('btn-male').className = 'py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center gap-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+        recalculate();
+      });
+
+      // Goal Buttons
+      document.querySelectorAll('.goal-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.goal = btn.dataset.goal;
+          document.querySelectorAll('.goal-btn').forEach(b => {
+            b.className = 'goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+          });
+          btn.className = 'goal-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-center border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500';
+          recalculate();
+        });
+      });
+
+      // Macro Preset Buttons
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = MACRO_PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          state.macros = { ...preset };
+          document.querySelectorAll('.preset-btn').forEach(b => {
+            b.className = 'preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+          });
+          btn.className = 'preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white';
+          recalculate();
+        });
+      });
+
+      // Activity Select
+      el('input-activity').addEventListener('change', (e) => {
+        state.activity = parseFloat(e.target.value);
+        recalculate();
+      });
+
+      // Weekly Pace Select
+      el('input-pace').addEventListener('change', (e) => {
+        state.paceKg = parseFloat(e.target.value);
+        recalculate();
+      });
+
+      // Meal Count Buttons
+      document.querySelectorAll('.meal-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.meals = parseInt(btn.dataset.meals, 10);
+          document.querySelectorAll('.meal-count-btn').forEach(b => {
+            b.className = 'meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+          });
+          btn.className = 'meal-count-btn px-3 py-1 text-xs font-semibold rounded-lg transition-all bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
+          recalculate();
+        });
+      });
+
+      // Workout Carb Weighting Toggle
+      el('toggle-workout-carbs').addEventListener('change', (e) => {
+        state.workoutCarbFocus = e.target.checked;
+        recalculate();
+      });
+
+      // Numeric Inputs
+      ['input-age', 'input-weight', 'input-height-cm', 'input-height-ft', 'input-height-in', 'input-neck', 'input-waist', 'input-hip', 'input-target-weight']
+        .forEach(id => {
+          el(id).addEventListener('input', recalculate);
+        });
+
+      // Macro Sliders
+      el('slider-protein').addEventListener('input', (e) => handleMacroSlider('protein', e.target.value));
+      el('slider-carbs').addEventListener('input', (e) => handleMacroSlider('carbs', e.target.value));
+      el('slider-fats').addEventListener('input', (e) => handleMacroSlider('fats', e.target.value));
+
+      // Initial calculation on load
+      recalculate();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
+```
